@@ -53,7 +53,7 @@
       }
     }
   </style>
-<script src="/_aistudio-iframe.js?v=2f1c016a"></script></head>
+</head>
 <body class="bg-zinc-50 text-zinc-900 min-h-screen flex flex-col selection:bg-red-500 selection:text-white">
 
   <!-- Top Executive Navbar -->
@@ -173,13 +173,13 @@
         <div class="bg-zinc-900/90 rounded-xl p-3 border border-zinc-800 mb-2">
           <div class="font-bold text-zinc-300 flex items-center gap-1.5 mb-0.5">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-red-400"></i>
-            <span>  </span>
+            <span>King &amp; Joe Supabase</span>
           </div>
           <p class="text-[11px] text-zinc-400">Base em nuvem com sincronização em tempo real.</p>
         </div>
         <div class="text-[11px] text-zinc-500 leading-snug">
-          Desenvolvedor <strong>Robson Vilela</strong><br>
-          © 2026
+          Desenvolvido por <strong>Robson Vilela</strong><br>
+          King &amp; Joe © 2026
         </div>
       </div>
     </aside>
@@ -195,7 +195,7 @@
               <div>
                 <span class="bg-red-500 text-white text-[11px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wider">Novo Chamado</span>
                 <h2 class="text-2xl font-black tracking-tight text-white mt-1">Cadastrar Ordem de Serviço</h2>
-                <p class="text-xs sm:text-sm text-zinc-300 mt-1 max-w-xl">Preencha os dados da atividade de manutenção</p>
+                <p class="text-xs sm:text-sm text-zinc-300 mt-1 max-w-xl">Preencha os dados da atividade de manutenção. Data e hora de Brasília são calculadas automaticamente.</p>
               </div>
               <div class="bg-zinc-800/80 p-3 rounded-xl border border-zinc-700 text-xs text-zinc-300 min-w-[200px]">
                 <span class="text-[10px] uppercase font-bold text-zinc-400 block mb-1">Horário de Brasília</span>
@@ -209,8 +209,51 @@
             <div class="lg:col-span-8 bg-white p-6 sm:p-7 rounded-2xl border border-zinc-200 shadow-xs">
               <form id="formCadastrarOS" class="space-y-5">
                 <div>
-                  <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider mb-1.5">Descrição Detalhada da Atividade</label>
+                  <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider mb-1.5">Descrição Detalhada da Atividade / Falha *</label>
                   <textarea id="cadDescricao" required rows="3" placeholder="Descreva detalhadamente o problema ou serviço necessário..." class="w-full px-4 py-3 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-red-500 outline-none text-zinc-900 text-sm resize-y shadow-xs"></textarea>
+                </div>
+
+                <!-- Natureza da Intervenção -->
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider">Natureza da Intervenção *</label>
+                    <span class="text-[11px] text-zinc-400 font-medium">Selecione o modelo de atuação</span>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="grupoBotoesNatureza">
+                    <button type="button" onclick="selecionarNaturezaCadastro('Corretiva')" id="btnNatCorretiva" class="p-3.5 rounded-xl border text-left transition-all relative bg-red-50/80 border-red-500 ring-2 ring-red-500/20 shadow-xs cursor-pointer">
+                      <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                          <div class="w-7 h-7 rounded-lg flex items-center justify-center bg-red-600 text-white"><i data-lucide="wrench" class="w-4 h-4"></i></div>
+                          <span class="font-bold text-sm text-zinc-900">Corretiva</span>
+                        </div>
+                        <span id="dotNatCorretiva" class="w-2 h-2 rounded-full bg-red-600"></span>
+                      </div>
+                      <p class="text-[11px] text-zinc-500 leading-tight">Falha inesperada, reparo imediato ou máquina avariada.</p>
+                    </button>
+
+                    <button type="button" onclick="selecionarNaturezaCadastro('Preventiva')" id="btnNatPreventiva" class="p-3.5 rounded-xl border text-left transition-all relative bg-zinc-50 border-zinc-200 hover:bg-zinc-100/70 cursor-pointer">
+                      <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                          <div class="w-7 h-7 rounded-lg flex items-center justify-center bg-zinc-200 text-zinc-600"><i data-lucide="calendar-clock" class="w-4 h-4"></i></div>
+                          <span class="font-bold text-sm text-zinc-900">Preventiva</span>
+                        </div>
+                        <span id="dotNatPreventiva" class="w-2 h-2 rounded-full bg-blue-600 hidden"></span>
+                      </div>
+                      <p class="text-[11px] text-zinc-500 leading-tight">Revisão periódica programada, lubrificação e checagens.</p>
+                    </button>
+
+                    <button type="button" onclick="selecionarNaturezaCadastro('Preditiva')" id="btnNatPreditiva" class="p-3.5 rounded-xl border text-left transition-all relative bg-zinc-50 border-zinc-200 hover:bg-zinc-100/70 cursor-pointer">
+                      <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                          <div class="w-7 h-7 rounded-lg flex items-center justify-center bg-zinc-200 text-zinc-600"><i data-lucide="activity" class="w-4 h-4"></i></div>
+                          <span class="font-bold text-sm text-zinc-900">Preditiva</span>
+                        </div>
+                        <span id="dotNatPreditiva" class="w-2 h-2 rounded-full bg-purple-600 hidden"></span>
+                      </div>
+                      <p class="text-[11px] text-zinc-500 leading-tight">Análise por vibração, termografia e monitoramento.</p>
+                    </button>
+                  </div>
+                  <input type="hidden" id="cadNatureza" value="Corretiva">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -294,6 +337,7 @@
                   <div class="text-[11px] text-zinc-600 space-y-0.5 pt-1 border-t border-zinc-200">
                     <div>Solicitante: <strong id="previewSolicitante">A preencher</strong></div>
                     <div>Local: <strong id="previewLocal">A preencher</strong></div>
+                    <div>Natureza: <strong id="previewNatureza" class="text-red-600">Corretiva</strong></div>
                     <div>Especialidade: <strong id="previewTipo">Geral</strong></div>
                   </div>
                 </div>
@@ -559,10 +603,10 @@
 
         <form id="formModalEditarOS" class="space-y-4">
           <input type="hidden" id="modalOSIdInput">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Status Operacional *</label>
-              <select id="modalOSSelectStatus" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none">
+              <select id="modalOSSelectStatus" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
                 <option value="Pendente">Pendente</option>
                 <option value="Em execução">Em execução</option>
                 <option value="Pausado">Pausado</option>
@@ -570,8 +614,17 @@
               </select>
             </div>
             <div>
+              <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Natureza</label>
+              <select id="modalOSSelectNatureza" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
+                <option value="Não informada">Não informada</option>
+                <option value="Corretiva">Corretiva</option>
+                <option value="Preventiva">Preventiva</option>
+                <option value="Preditiva">Preditiva</option>
+              </select>
+            </div>
+            <div>
               <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Tipo / Especialidade</label>
-              <select id="modalOSSelectTipo" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none">
+              <select id="modalOSSelectTipo" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
                 <option value="">Selecione</option>
                 <option value="Elétrica">Elétrica</option>
                 <option value="Mecânica">Mecânica</option>
@@ -801,6 +854,7 @@
           solicitante: String(row.solicitante || ''),
           local: String(row.local || ''),
           tipo: String(row.tipo || 'Geral'),
+          natureza: String(row.natureza || 'Não informada'),
           status: String(row.status || 'Pendente'),
           data_conclusao: String(row.data_conclusao || ''),
           hora_conclusao: String(row.hora_conclusao || ''),
@@ -882,6 +936,37 @@
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[m]);
     }
 
+    function selecionarNaturezaCadastro(nat) {
+      const input = document.getElementById('cadNatureza');
+      if (input) input.value = nat;
+      const btnCorretiva = document.getElementById('btnNatCorretiva');
+      const btnPreventiva = document.getElementById('btnNatPreventiva');
+      const btnPreditiva = document.getElementById('btnNatPreditiva');
+      const dotCor = document.getElementById('dotNatCorretiva');
+      const dotPrev = document.getElementById('dotNatPreventiva');
+      const dotPred = document.getElementById('dotNatPreditiva');
+      const prevNat = document.getElementById('previewNatureza');
+
+      [btnCorretiva, btnPreventiva, btnPreditiva].forEach(b => {
+        if (b) b.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-zinc-50 border-zinc-200 hover:bg-zinc-100/70 cursor-pointer';
+      });
+      [dotCor, dotPrev, dotPred].forEach(d => d?.classList.add('hidden'));
+
+      if (nat === 'Corretiva') {
+        if (btnCorretiva) btnCorretiva.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-red-50/80 border-red-500 ring-2 ring-red-500/20 shadow-xs cursor-pointer';
+        dotCor?.classList.remove('hidden');
+        if (prevNat) { prevNat.textContent = 'Corretiva'; prevNat.className = 'text-red-600 font-bold'; }
+      } else if (nat === 'Preventiva') {
+        if (btnPreventiva) btnPreventiva.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20 shadow-xs cursor-pointer';
+        dotPrev?.classList.remove('hidden');
+        if (prevNat) { prevNat.textContent = 'Preventiva'; prevNat.className = 'text-blue-600 font-bold'; }
+      } else if (nat === 'Preditiva') {
+        if (btnPreditiva) btnPreditiva.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-purple-50/80 border-purple-500 ring-2 ring-purple-500/20 shadow-xs cursor-pointer';
+        dotPred?.classList.remove('hidden');
+        if (prevNat) { prevNat.textContent = 'Preditiva'; prevNat.className = 'text-purple-600 font-bold'; }
+      }
+    }
+
     /* CADASTRO DE NOVA OS */
     function configurarEventos() {
       // Mobile sidebar toggle
@@ -907,6 +992,12 @@
         document.getElementById('previewSolicitante').textContent = document.getElementById('cadSolicitante').value || 'A preencher';
         document.getElementById('previewLocal').textContent = document.getElementById('cadLocal').value || 'A preencher';
         document.getElementById('previewTipo').textContent = document.getElementById('cadTipo').value || 'Geral';
+        const nat = document.getElementById('cadNatureza')?.value || 'Corretiva';
+        const pNat = document.getElementById('previewNatureza');
+        if (pNat) {
+          pNat.textContent = nat;
+          pNat.className = nat === 'Corretiva' ? 'text-red-600 font-bold' : nat === 'Preventiva' ? 'text-blue-600 font-bold' : 'text-purple-600 font-bold';
+        }
       };
       ['cadDescricao', 'cadSolicitante', 'cadLocal', 'cadTipo'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', updatePreview);
@@ -919,6 +1010,7 @@
         const sol = document.getElementById('cadSolicitante').value.trim();
         const loc = document.getElementById('cadLocal').value.trim();
         const tipo = document.getElementById('cadTipo').value;
+        const natureza = document.getElementById('cadNatureza')?.value || 'Corretiva';
         const urg = document.getElementById('cadUrgente').checked ? 'Sim' : 'Não';
 
         if (!desc || !sol || !loc) {
@@ -936,6 +1028,7 @@
           solicitante: sol,
           local: loc,
           tipo: tipo || 'Geral',
+          natureza: natureza,
           status: 'Pendente',
           data: agora.data,
           hora_abertura: agora.hora,
@@ -948,16 +1041,30 @@
         };
 
         try {
-          const { data, error } = await supabaseClient
+          let { data, error } = await supabaseClient
             .from(TABLE_NAME)
             .insert([payload])
             .select()
             .single();
 
+          // Fallback caso a coluna ainda não exista no banco
+          if (error && (error.message?.includes('natureza') || error.code === '42703')) {
+            console.warn('Coluna "natureza" ausente no banco. Retentando sem a coluna...');
+            const { natureza: _n, ...payloadSemNat } = payload;
+            const retry = await supabaseClient
+              .from(TABLE_NAME)
+              .insert([payloadSemNat])
+              .select()
+              .single();
+            data = retry.data;
+            error = retry.error;
+          }
+
           if (error) throw error;
 
           alert('Ordem de serviço cadastrada com sucesso!');
           document.getElementById('formCadastrarOS').reset();
+          selecionarNaturezaCadastro('Corretiva');
           updatePreview();
           await carregarDados(false);
           navegarPara('cadastro');
@@ -975,6 +1082,7 @@
         e.preventDefault();
         const id = Number(document.getElementById('modalOSIdInput').value);
         const st = document.getElementById('modalOSSelectStatus').value;
+        const nat = document.getElementById('modalOSSelectNatureza').value;
         const tp = document.getElementById('modalOSSelectTipo').value;
         const ex1 = document.getElementById('modalOSSelectExec1').value;
         const ex2 = document.getElementById('modalOSSelectExec2').value;
@@ -983,6 +1091,7 @@
         const alteracoes = {
           status: st,
           tipo: tp,
+          natureza: nat,
           executante1: ex1,
           executante2: ex2,
           observacoes: obs
@@ -999,10 +1108,21 @@
         }
 
         try {
-          const { error } = await supabaseClient
+          let { error } = await supabaseClient
             .from(TABLE_NAME)
             .update(alteracoes)
             .eq('id', id);
+
+          // Fallback caso a coluna ainda não exista no banco
+          if (error && (error.message?.includes('natureza') || error.code === '42703')) {
+            console.warn('Coluna "natureza" ausente no banco. Retentando update sem a coluna...');
+            const { natureza: _n, ...altSemNat } = alteracoes;
+            const retry = await supabaseClient
+              .from(TABLE_NAME)
+              .update(altSemNat)
+              .eq('id', id);
+            error = retry.error;
+          }
 
           if (error) throw error;
           fecharModalDetalhe();
@@ -1090,6 +1210,7 @@
       document.getElementById('modalOSDataConclusao').textContent = os.data_conclusao ? `${os.data_conclusao} às ${os.hora_conclusao}` : 'Em Aberto';
 
       document.getElementById('modalOSSelectStatus').value = os.status;
+      document.getElementById('modalOSSelectNatureza').value = os.natureza || 'Não informada';
       document.getElementById('modalOSSelectTipo').value = os.tipo || '';
       document.getElementById('modalOSSelectExec1').value = os.executante1 || '';
       document.getElementById('modalOSSelectExec2').value = os.executante2 || '';
@@ -1150,8 +1271,9 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-xl mb-6 text-xs">
+        <div class="grid grid-cols-5 gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-xl mb-6 text-xs">
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Status Atual</span><span class="font-bold text-zinc-900">${os.status}</span></div>
+          <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Natureza</span><span class="font-bold ${os.natureza === 'Corretiva' ? 'text-red-700' : os.natureza === 'Preventiva' ? 'text-blue-700' : os.natureza === 'Preditiva' ? 'text-purple-700' : 'text-zinc-800'}">${os.natureza || 'Não informada'}</span></div>
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Prioridade</span><span class="font-bold ${os.urgente === 'Sim' ? 'text-red-600' : 'text-zinc-700'}">${os.urgente === 'Sim' ? '🚨 URGENTE' : 'Normal'}</span></div>
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Especialidade</span><span class="font-bold text-zinc-900">${os.tipo}</span></div>
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Conclusão</span><span class="font-bold text-zinc-900">${os.data_conclusao ? `${os.data_conclusao} ${os.hora_conclusao}` : 'Em Aberto'}</span></div>
@@ -1346,7 +1468,10 @@
           <td class="py-3 px-4 font-semibold text-zinc-900 max-w-xs truncate">${escapeHtml(os.descricao)}</td>
           <td class="py-3 px-4 text-zinc-800">${escapeHtml(os.solicitante)}</td>
           <td class="py-3 px-4 text-zinc-700">${escapeHtml(os.local)}</td>
-          <td class="py-3 px-4">${os.tipo}</td>
+          <td class="py-3 px-4">
+            <div>${os.tipo}</div>
+            ${os.natureza && os.natureza !== 'Não informada' ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${os.natureza === 'Corretiva' ? 'bg-red-50 text-red-700 border border-red-200' : os.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200'}">${os.natureza}</span>` : ''}
+          </td>
           <td class="py-3 px-4 font-medium">${os.executante1 || '-'}</td>
           <td class="py-3 px-4 text-zinc-500">${os.data}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
@@ -1414,8 +1539,8 @@
 
     function exportarCSVCompleto() {
       if (!ordens.length) return alert('Sem dados para exportar.');
-      const cols = ['id', 'descricao', 'data', 'hora_abertura', 'solicitante', 'local', 'tipo', 'status', 'data_conclusao', 'hora_conclusao', 'executante1', 'executante2', 'urgente', 'observacoes'];
-      const headers = ['ID', 'Descrição', 'Data', 'Hora Abertura', 'Solicitante', 'Local', 'Tipo', 'Status', 'Data Conclusão', 'Hora Conclusão', 'Executante 1', 'Executante 2', 'Urgente', 'Observações'];
+      const cols = ['id', 'descricao', 'data', 'hora_abertura', 'solicitante', 'local', 'tipo', 'natureza', 'status', 'data_conclusao', 'hora_conclusao', 'executante1', 'executante2', 'urgente', 'observacoes'];
+      const headers = ['ID', 'Descrição', 'Data', 'Hora Abertura', 'Solicitante', 'Local', 'Tipo', 'Natureza', 'Status', 'Data Conclusão', 'Hora Conclusão', 'Executante 1', 'Executante 2', 'Urgente', 'Observações'];
       const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
 
       const lines = [
