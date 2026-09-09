@@ -213,49 +213,6 @@
                   <textarea id="cadDescricao" required rows="3" placeholder="Descreva detalhadamente o problema ou serviço necessário..." class="w-full px-4 py-3 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-red-500 outline-none text-zinc-900 text-sm resize-y shadow-xs"></textarea>
                 </div>
 
-                <!-- Natureza da Intervenção -->
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider">Natureza da Intervenção *</label>
-                    <span class="text-[11px] text-zinc-400 font-medium">Selecione o modelo de atuação</span>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="grupoBotoesNatureza">
-                    <button type="button" onclick="selecionarNaturezaCadastro('Corretiva')" id="btnNatCorretiva" class="p-3.5 rounded-xl border text-left transition-all relative bg-red-50/80 border-red-500 ring-2 ring-red-500/20 shadow-xs cursor-pointer">
-                      <div class="flex items-center justify-between mb-1">
-                        <div class="flex items-center gap-2">
-                          <div class="w-7 h-7 rounded-lg flex items-center justify-center bg-red-600 text-white"><i data-lucide="wrench" class="w-4 h-4"></i></div>
-                          <span class="font-bold text-sm text-zinc-900">Corretiva</span>
-                        </div>
-                        <span id="dotNatCorretiva" class="w-2 h-2 rounded-full bg-red-600"></span>
-                      </div>
-                      <p class="text-[11px] text-zinc-500 leading-tight">Falha inesperada, reparo imediato ou máquina avariada.</p>
-                    </button>
-
-                    <button type="button" onclick="selecionarNaturezaCadastro('Preventiva')" id="btnNatPreventiva" class="p-3.5 rounded-xl border text-left transition-all relative bg-zinc-50 border-zinc-200 hover:bg-zinc-100/70 cursor-pointer">
-                      <div class="flex items-center justify-between mb-1">
-                        <div class="flex items-center gap-2">
-                          <div class="w-7 h-7 rounded-lg flex items-center justify-center bg-zinc-200 text-zinc-600"><i data-lucide="calendar-clock" class="w-4 h-4"></i></div>
-                          <span class="font-bold text-sm text-zinc-900">Preventiva</span>
-                        </div>
-                        <span id="dotNatPreventiva" class="w-2 h-2 rounded-full bg-blue-600 hidden"></span>
-                      </div>
-                      <p class="text-[11px] text-zinc-500 leading-tight">Revisão periódica programada, lubrificação e checagens.</p>
-                    </button>
-
-                    <button type="button" onclick="selecionarNaturezaCadastro('Preditiva')" id="btnNatPreditiva" class="p-3.5 rounded-xl border text-left transition-all relative bg-zinc-50 border-zinc-200 hover:bg-zinc-100/70 cursor-pointer">
-                      <div class="flex items-center justify-between mb-1">
-                        <div class="flex items-center gap-2">
-                          <div class="w-7 h-7 rounded-lg flex items-center justify-center bg-zinc-200 text-zinc-600"><i data-lucide="activity" class="w-4 h-4"></i></div>
-                          <span class="font-bold text-sm text-zinc-900">Preditiva</span>
-                        </div>
-                        <span id="dotNatPreditiva" class="w-2 h-2 rounded-full bg-purple-600 hidden"></span>
-                      </div>
-                      <p class="text-[11px] text-zinc-500 leading-tight">Análise por vibração, termografia e monitoramento.</p>
-                    </button>
-                  </div>
-                  <input type="hidden" id="cadNatureza" value="Corretiva">
-                </div>
-
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider mb-1.5">Solicitante *</label>
@@ -337,7 +294,6 @@
                   <div class="text-[11px] text-zinc-600 space-y-0.5 pt-1 border-t border-zinc-200">
                     <div>Solicitante: <strong id="previewSolicitante">A preencher</strong></div>
                     <div>Local: <strong id="previewLocal">A preencher</strong></div>
-                    <div>Natureza: <strong id="previewNatureza" class="text-red-600">Corretiva</strong></div>
                     <div>Especialidade: <strong id="previewTipo">Geral</strong></div>
                   </div>
                 </div>
@@ -936,37 +892,6 @@
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[m]);
     }
 
-    function selecionarNaturezaCadastro(nat) {
-      const input = document.getElementById('cadNatureza');
-      if (input) input.value = nat;
-      const btnCorretiva = document.getElementById('btnNatCorretiva');
-      const btnPreventiva = document.getElementById('btnNatPreventiva');
-      const btnPreditiva = document.getElementById('btnNatPreditiva');
-      const dotCor = document.getElementById('dotNatCorretiva');
-      const dotPrev = document.getElementById('dotNatPreventiva');
-      const dotPred = document.getElementById('dotNatPreditiva');
-      const prevNat = document.getElementById('previewNatureza');
-
-      [btnCorretiva, btnPreventiva, btnPreditiva].forEach(b => {
-        if (b) b.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-zinc-50 border-zinc-200 hover:bg-zinc-100/70 cursor-pointer';
-      });
-      [dotCor, dotPrev, dotPred].forEach(d => d?.classList.add('hidden'));
-
-      if (nat === 'Corretiva') {
-        if (btnCorretiva) btnCorretiva.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-red-50/80 border-red-500 ring-2 ring-red-500/20 shadow-xs cursor-pointer';
-        dotCor?.classList.remove('hidden');
-        if (prevNat) { prevNat.textContent = 'Corretiva'; prevNat.className = 'text-red-600 font-bold'; }
-      } else if (nat === 'Preventiva') {
-        if (btnPreventiva) btnPreventiva.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-blue-50/80 border-blue-500 ring-2 ring-blue-500/20 shadow-xs cursor-pointer';
-        dotPrev?.classList.remove('hidden');
-        if (prevNat) { prevNat.textContent = 'Preventiva'; prevNat.className = 'text-blue-600 font-bold'; }
-      } else if (nat === 'Preditiva') {
-        if (btnPreditiva) btnPreditiva.className = 'p-3.5 rounded-xl border text-left transition-all relative bg-purple-50/80 border-purple-500 ring-2 ring-purple-500/20 shadow-xs cursor-pointer';
-        dotPred?.classList.remove('hidden');
-        if (prevNat) { prevNat.textContent = 'Preditiva'; prevNat.className = 'text-purple-600 font-bold'; }
-      }
-    }
-
     /* CADASTRO DE NOVA OS */
     function configurarEventos() {
       // Mobile sidebar toggle
@@ -992,12 +917,6 @@
         document.getElementById('previewSolicitante').textContent = document.getElementById('cadSolicitante').value || 'A preencher';
         document.getElementById('previewLocal').textContent = document.getElementById('cadLocal').value || 'A preencher';
         document.getElementById('previewTipo').textContent = document.getElementById('cadTipo').value || 'Geral';
-        const nat = document.getElementById('cadNatureza')?.value || 'Corretiva';
-        const pNat = document.getElementById('previewNatureza');
-        if (pNat) {
-          pNat.textContent = nat;
-          pNat.className = nat === 'Corretiva' ? 'text-red-600 font-bold' : nat === 'Preventiva' ? 'text-blue-600 font-bold' : 'text-purple-600 font-bold';
-        }
       };
       ['cadDescricao', 'cadSolicitante', 'cadLocal', 'cadTipo'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', updatePreview);
@@ -1010,7 +929,6 @@
         const sol = document.getElementById('cadSolicitante').value.trim();
         const loc = document.getElementById('cadLocal').value.trim();
         const tipo = document.getElementById('cadTipo').value;
-        const natureza = document.getElementById('cadNatureza')?.value || 'Corretiva';
         const urg = document.getElementById('cadUrgente').checked ? 'Sim' : 'Não';
 
         if (!desc || !sol || !loc) {
@@ -1028,7 +946,7 @@
           solicitante: sol,
           local: loc,
           tipo: tipo || 'Geral',
-          natureza: natureza,
+          natureza: 'Não informada',
           status: 'Pendente',
           data: agora.data,
           hora_abertura: agora.hora,
@@ -1064,7 +982,6 @@
 
           alert('Ordem de serviço cadastrada com sucesso!');
           document.getElementById('formCadastrarOS').reset();
-          selecionarNaturezaCadastro('Corretiva');
           updatePreview();
           await carregarDados(false);
           navegarPara('cadastro');
