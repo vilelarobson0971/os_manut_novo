@@ -261,8 +261,9 @@
           <p class="text-[11px] text-zinc-400">Base em nuvem com sincronização em tempo real.</p>
         </div>
         <div class="text-[11px] text-zinc-500 leading-snug">
-          Desenvolvido por <strong>Robson Vilela</strong><br>
-          King &amp; Joe © 2026
+          <div class="font-bold text-zinc-300">By Robson Vilela</div>
+          <div class="text-[10px] text-zinc-400">Desenvolvedor Robson Vilela</div>
+          <div class="text-[10px] text-zinc-500">© 2026</div>
         </div>
       </div>
     </aside>
@@ -296,7 +297,7 @@
                   <textarea id="cadDescricao" required rows="3" placeholder="Descreva detalhadamente o problema ou serviço necessário..." class="w-full px-4 py-3 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-red-500 outline-none text-zinc-900 text-sm resize-y shadow-xs"></textarea>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider mb-1.5">Solicitante *</label>
                     <div class="relative">
@@ -320,6 +321,14 @@
                         <option value="Loja King &amp; Joe">
                         <option value="Estacionamento / Pátio">
                       </datalist>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-bold text-zinc-800 uppercase tracking-wider mb-1.5">Máquina / Equipamento</label>
+                    <div class="relative">
+                      <i data-lucide="wrench" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-3.5"></i>
+                      <input id="cadEquipamento" type="text" placeholder="Ex: Reta 01, Compressor..." class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-red-500 outline-none text-zinc-900 text-sm font-medium shadow-xs">
                     </div>
                   </div>
 
@@ -377,6 +386,7 @@
                   <div class="text-[11px] text-zinc-600 space-y-0.5 pt-1 border-t border-zinc-200">
                     <div>Solicitante: <strong id="previewSolicitante">A preencher</strong></div>
                     <div>Local: <strong id="previewLocal">A preencher</strong></div>
+                    <div>Máquina: <strong id="previewEquipamento">-</strong></div>
                     <div>Especialidade: <strong id="previewTipo">Geral</strong></div>
                   </div>
                 </div>
@@ -504,9 +514,6 @@
                   Liberar Painel de Supervisão
                 </button>
               </form>
-              <div class="text-[11px] text-zinc-400 border-t border-zinc-100 pt-4">
-                Dica padrão: <code>king@2025</code>
-              </div>
             </div>
           </div>
 
@@ -695,6 +702,14 @@
                     </select>
                   </div>
 
+                  <!-- Máquina / Equipamento -->
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-700 uppercase mb-1">Máquina / Equipamento</label>
+                    <select id="relFiltroEquipamento" onchange="atualizarRelatorioHistorico()" class="w-full px-3 py-2 rounded-xl border border-zinc-300 text-xs font-medium text-zinc-800 bg-white">
+                      <option value="todos">Todas as máquinas / equip.</option>
+                    </select>
+                  </div>
+
                   <!-- Tipo / Especialidade -->
                   <div>
                     <label class="block text-[11px] font-bold text-zinc-700 uppercase mb-1">Tipo / Especialidade</label>
@@ -874,9 +889,10 @@
         <div class="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
           <span class="text-xs font-semibold text-zinc-500 block">Descrição do Chamado</span>
           <p id="modalOSDescricao" class="font-medium text-zinc-800 text-base">Carregando...</p>
-          <div class="grid grid-cols-2 gap-2 text-xs text-zinc-600 pt-2 border-t border-zinc-200">
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-zinc-600 pt-2 border-t border-zinc-200">
             <div>Solicitante: <strong id="modalOSSolicitante">--</strong></div>
             <div>Local: <strong id="modalOSLocal">--</strong></div>
+            <div>Máquina: <strong id="modalOSEquipamento">--</strong></div>
             <div>Abertura: <strong id="modalOSDataAbertura">--</strong></div>
             <div>Conclusão: <strong id="modalOSDataConclusao">Em Aberto</strong></div>
           </div>
@@ -884,6 +900,12 @@
 
         <form id="formModalEditarOS" class="space-y-4">
           <input type="hidden" id="modalOSIdInput">
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Máquina / Equipamento</label>
+            <input id="modalOSInputEquipamento" type="text" placeholder="Ex: Reta 01, Compressor, Overloque..." class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Status Operacional *</label>
@@ -1165,6 +1187,7 @@
           hora_abertura: String(row.hora_abertura || ''),
           solicitante: String(row.solicitante || ''),
           local: String(row.local || ''),
+          equipamento: String(row.equipamento || ''),
           tipo: String(row.tipo || 'Geral'),
           natureza: String(row.natureza || 'Não informada'),
           status: String(row.status || 'Pendente'),
@@ -1272,9 +1295,11 @@
         document.getElementById('previewDescricao').textContent = document.getElementById('cadDescricao').value || 'A descrição aparecerá aqui...';
         document.getElementById('previewSolicitante').textContent = document.getElementById('cadSolicitante').value || 'A preencher';
         document.getElementById('previewLocal').textContent = document.getElementById('cadLocal').value || 'A preencher';
+        const elEq = document.getElementById('previewEquipamento');
+        if (elEq) elEq.textContent = document.getElementById('cadEquipamento')?.value || '-';
         document.getElementById('previewTipo').textContent = document.getElementById('cadTipo').value || 'Geral';
       };
-      ['cadDescricao', 'cadSolicitante', 'cadLocal', 'cadTipo'].forEach(id => {
+      ['cadDescricao', 'cadSolicitante', 'cadLocal', 'cadEquipamento', 'cadTipo'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', updatePreview);
       });
 
@@ -1284,6 +1309,7 @@
         const desc = document.getElementById('cadDescricao').value.trim();
         const sol = document.getElementById('cadSolicitante').value.trim();
         const loc = document.getElementById('cadLocal').value.trim();
+        const eq = document.getElementById('cadEquipamento')?.value.trim() || '';
         const tipo = document.getElementById('cadTipo').value;
         const urg = document.getElementById('cadUrgente').checked ? 'Sim' : 'Não';
 
@@ -1301,6 +1327,7 @@
           descricao: desc,
           solicitante: sol,
           local: loc,
+          equipamento: eq,
           tipo: tipo || 'Geral',
           natureza: 'Não informada',
           status: 'Pendente',
@@ -1322,12 +1349,12 @@
             .single();
 
           // Fallback caso a coluna ainda não exista no banco
-          if (error && (error.message?.includes('natureza') || error.code === '42703')) {
-            console.warn('Coluna "natureza" ausente no banco. Retentando sem a coluna...');
-            const { natureza: _n, ...payloadSemNat } = payload;
+          if (error && (error.message?.includes('natureza') || error.message?.includes('equipamento') || error.code === '42703')) {
+            console.warn('Coluna extra ausente no banco. Retentando sem colunas extras...');
+            const { natureza: _n, equipamento: _eq, ...payloadBase } = payload;
             const retry = await supabaseClient
               .from(TABLE_NAME)
-              .insert([payloadSemNat])
+              .insert([payloadBase])
               .select()
               .single();
             data = retry.data;
@@ -1354,6 +1381,7 @@
       document.getElementById('formModalEditarOS')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = Number(document.getElementById('modalOSIdInput').value);
+        const eq = document.getElementById('modalOSInputEquipamento')?.value.trim() || '';
         const st = document.getElementById('modalOSSelectStatus').value;
         const nat = document.getElementById('modalOSSelectNatureza').value;
         const tp = document.getElementById('modalOSSelectTipo').value;
@@ -1362,6 +1390,7 @@
         const obs = document.getElementById('modalOSTextObservacoes').value.trim();
 
         const alteracoes = {
+          equipamento: eq,
           status: st,
           tipo: tp,
           natureza: nat,
@@ -1387,12 +1416,12 @@
             .eq('id', id);
 
           // Fallback caso a coluna ainda não exista no banco
-          if (error && (error.message?.includes('natureza') || error.code === '42703')) {
-            console.warn('Coluna "natureza" ausente no banco. Retentando update sem a coluna...');
-            const { natureza: _n, ...altSemNat } = alteracoes;
+          if (error && (error.message?.includes('natureza') || error.message?.includes('equipamento') || error.code === '42703')) {
+            console.warn('Coluna ausente no banco. Retentando update sem colunas extras...');
+            const { natureza: _n, equipamento: _eq, ...altBase } = alteracoes;
             const retry = await supabaseClient
               .from(TABLE_NAME)
-              .update(altSemNat)
+              .update(altBase)
               .eq('id', id);
             error = retry.error;
           }
@@ -1488,6 +1517,10 @@
       document.getElementById('modalOSDescricao').textContent = os.descricao;
       document.getElementById('modalOSSolicitante').textContent = os.solicitante;
       document.getElementById('modalOSLocal').textContent = os.local;
+      const elModalEq = document.getElementById('modalOSEquipamento');
+      if (elModalEq) elModalEq.textContent = os.equipamento || '-';
+      const elInputEq = document.getElementById('modalOSInputEquipamento');
+      if (elInputEq) elInputEq.value = os.equipamento || '';
       document.getElementById('modalOSDataAbertura').textContent = `${os.data} às ${os.hora_abertura}`;
       document.getElementById('modalOSDataConclusao').textContent = os.data_conclusao ? `${os.data_conclusao} às ${os.hora_conclusao}` : 'Em Aberto';
 
