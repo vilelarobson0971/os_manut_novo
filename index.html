@@ -1588,15 +1588,16 @@
 
         <div class="grid grid-cols-5 gap-2.5 p-2.5 bg-zinc-50 border border-zinc-200 rounded-xl mb-4 text-xs">
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Status Atual</span><span class="font-bold text-zinc-900">${os.status}</span></div>
-          <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Natureza</span><span class="font-bold ${os.natureza === 'Corretiva' ? 'text-red-700' : os.natureza === 'Preventiva' ? 'text-blue-700' : os.natureza === 'Preditiva' ? 'text-purple-700' : 'text-zinc-800'}">${os.natureza || 'Não informada'}</span></div>
+          <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Natureza</span><span class="font-bold ${os.natureza === 'Corretiva' ? 'text-red-700' : os.natureza === 'Preventiva' ? 'text-blue-700' : os.natureza === 'Preditiva' ? 'text-orange-600' : 'text-zinc-800'}">${os.natureza || 'Não informada'}</span></div>
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Prioridade</span><span class="font-bold ${os.urgente === 'Sim' ? 'text-red-600' : 'text-zinc-700'}">${os.urgente === 'Sim' ? '🚨 URGENTE' : 'Normal'}</span></div>
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Especialidade</span><span class="font-bold text-zinc-900">${os.tipo || 'Geral'}</span></div>
           <div><span class="text-zinc-500 block text-[10px] uppercase font-bold">Conclusão</span><span class="font-bold text-zinc-900">${os.data_conclusao ? `${os.data_conclusao} ${os.hora_conclusao}` : 'Em Aberto'}</span></div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 mb-4 text-sm">
+        <div class="grid grid-cols-3 gap-3 mb-4 text-sm">
           <div class="border border-zinc-200 rounded-xl p-3"><span class="text-xs text-zinc-500 font-semibold block mb-0.5">SOLICITANTE</span><p class="font-bold text-zinc-800">${escapeHtml(os.solicitante)}</p></div>
           <div class="border border-zinc-200 rounded-xl p-3"><span class="text-xs text-zinc-500 font-semibold block mb-0.5">LOCAL / SETOR</span><p class="font-bold text-zinc-800">${escapeHtml(os.local)}</p></div>
+          <div class="border border-zinc-200 rounded-xl p-3"><span class="text-xs text-zinc-500 font-semibold block mb-0.5">MÁQUINA / EQUIPAMENTO</span><p class="font-bold text-zinc-800">${escapeHtml(os.equipamento || '-')}</p></div>
         </div>
 
         <div class="border border-zinc-200 rounded-xl p-3.5 mb-4">
@@ -1691,20 +1692,14 @@
       document.getElementById('dashSubAbertas').textContent = `${pendentes} pendentes, ${execucao} em execução`;
       document.getElementById('dashUrgentesOS').textContent = urgentes;
 
-      // Natureza Map
+      // Natureza Map - Somente Corretiva, Preventiva e Preditiva (desconsiderar Não informada)
       const natMap = { 'Corretiva': 0, 'Preventiva': 0, 'Preditiva': 0 };
-      let natNaoInformada = 0;
       lista.forEach(o => {
         const nat = o.natureza;
         if (nat === 'Corretiva' || nat === 'Preventiva' || nat === 'Preditiva') {
           natMap[nat]++;
-        } else {
-          natNaoInformada++;
         }
       });
-      if (natNaoInformada > 0) {
-        natMap['Não informada'] = natNaoInformada;
-      }
 
       if (chartNatureza) chartNatureza.destroy();
       const ctxNat = document.getElementById('chartNaturezaCanvas')?.getContext('2d');
@@ -1712,10 +1707,10 @@
         chartNatureza = new Chart(ctxNat, {
           type: 'doughnut',
           data: {
-            labels: Object.keys(natMap),
+            labels: ['Corretiva', 'Preventiva', 'Preditiva'],
             datasets: [{
-              data: Object.values(natMap),
-              backgroundColor: ['#dc2626', '#2563eb', '#7c3aed', '#9ca3af']
+              data: [natMap['Corretiva'], natMap['Preventiva'], natMap['Preditiva']],
+              backgroundColor: ['#dc2626', '#2563eb', '#f97316'] // Preditiva em Laranja
             }]
           },
           options: {
@@ -1726,12 +1721,24 @@
         });
       }
 
-      // Tipos Map
+      // Tipos Map - Elétrica em Amarelo (#eab308)
       const tiposMap = {};
       lista.forEach(o => {
         const tp = o.tipo || 'Outros';
         tiposMap[tp] = (tiposMap[tp] || 0) + 1;
       });
+
+      const tiposLabels = Object.keys(tiposMap).length ? Object.keys(tiposMap) : ['Sem dados'];
+      const tiposCoresPadrao = {
+        'Elétrica': '#eab308',
+        'Mecânica': '#2563eb',
+        'Refrigeração': '#06b6d4',
+        'Hidráulica': '#3b82f6',
+        'Civil': '#78716c',
+        'Instalação': '#8b5cf6',
+        'Outros': '#64748b'
+      };
+      const tiposColors = tiposLabels.map(tp => tiposCoresPadrao[tp] || '#a855f7');
 
       if (chartTipos) chartTipos.destroy();
       const ctxTipos = document.getElementById('chartTiposCanvas')?.getContext('2d');
@@ -1739,10 +1746,10 @@
         chartTipos = new Chart(ctxTipos, {
           type: 'doughnut',
           data: {
-            labels: Object.keys(tiposMap).length ? Object.keys(tiposMap) : ['Sem dados'],
+            labels: tiposLabels,
             datasets: [{
               data: Object.values(tiposMap).length ? Object.values(tiposMap) : [1],
-              backgroundColor: ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#6b7280']
+              backgroundColor: tiposColors
             }]
           },
           options: {
@@ -1845,6 +1852,7 @@
           os.descricao.toLowerCase().includes(termo) ||
           os.solicitante.toLowerCase().includes(termo) ||
           os.local.toLowerCase().includes(termo) ||
+          (os.equipamento && os.equipamento.toLowerCase().includes(termo)) ||
           os.executante1.toLowerCase().includes(termo)
         );
       });
@@ -1861,10 +1869,13 @@
           <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${getBadgeClasses(os.status)}">${os.status}</span></td>
           <td class="py-3 px-4 font-semibold text-zinc-900 max-w-xs truncate">${escapeHtml(os.descricao)}</td>
           <td class="py-3 px-4 text-zinc-800">${escapeHtml(os.solicitante)}</td>
-          <td class="py-3 px-4 text-zinc-700">${escapeHtml(os.local)}</td>
+          <td class="py-3 px-4 text-zinc-700">
+            <div>${escapeHtml(os.local)}</div>
+            ${os.equipamento ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-100">${escapeHtml(os.equipamento)}</span>` : ''}
+          </td>
           <td class="py-3 px-4">
             <div>${os.tipo}</div>
-            ${os.natureza && os.natureza !== 'Não informada' ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${os.natureza === 'Corretiva' ? 'bg-red-50 text-red-700 border border-red-200' : os.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-purple-50 text-purple-700 border border-purple-200'}">${os.natureza}</span>` : ''}
+            ${os.natureza && os.natureza !== 'Não informada' ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${os.natureza === 'Corretiva' ? 'bg-red-50 text-red-700 border border-red-200' : os.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}">${os.natureza}</span>` : ''}
           </td>
           <td class="py-3 px-4 font-medium">${os.executante1 || '-'}</td>
           <td class="py-3 px-4 text-zinc-500">${os.data}</td>
@@ -1903,6 +1914,16 @@
           locais.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
         if (locais.includes(locAtual)) selLoc.value = locAtual;
       }
+
+      // Máquinas / Equipamentos
+      const selEq = document.getElementById('relFiltroEquipamento');
+      if (selEq) {
+        const equipamentos = Array.from(new Set(ordens.map(o => (o.equipamento || '').trim()).filter(Boolean))).sort();
+        const eqAtual = selEq.value;
+        selEq.innerHTML = '<option value="todos">Todas as máquinas / equip.</option>' +
+          equipamentos.map(eq => `<option value="${escapeHtml(eq)}">${escapeHtml(eq)}</option>`).join('');
+        if (equipamentos.includes(eqAtual)) selEq.value = eqAtual;
+      }
     }
 
     function setRelPeriodo(p) {
@@ -1940,6 +1961,7 @@
       const selSol = document.getElementById('relFiltroSolicitante');
       const selExec = document.getElementById('relFiltroExecutante');
       const selLoc = document.getElementById('relFiltroLocal');
+      const selEq = document.getElementById('relFiltroEquipamento');
       const selTipo = document.getElementById('relFiltroTipo');
       const selNat = document.getElementById('relFiltroNatureza');
       const selUrg = document.getElementById('relFiltroUrgente');
@@ -1948,6 +1970,7 @@
       if (selSol) selSol.value = 'todos';
       if (selExec) selExec.value = 'todos';
       if (selLoc) selLoc.value = 'todos';
+      if (selEq) selEq.value = 'todos';
       if (selTipo) selTipo.value = 'todos';
       if (selNat) selNat.value = 'todos';
       if (selUrg) selUrg.value = 'todos';
@@ -1962,6 +1985,7 @@
       const sol = document.getElementById('relFiltroSolicitante')?.value || 'todos';
       const exec = document.getElementById('relFiltroExecutante')?.value || 'todos';
       const loc = document.getElementById('relFiltroLocal')?.value || 'todos';
+      const eq = document.getElementById('relFiltroEquipamento')?.value || 'todos';
       const tipo = document.getElementById('relFiltroTipo')?.value || 'todos';
       const nat = document.getElementById('relFiltroNatureza')?.value || 'todos';
       const urg = document.getElementById('relFiltroUrgente')?.value || 'todos';
@@ -2022,6 +2046,9 @@
 
         // Local
         if (loc !== 'todos' && os.local !== loc) return false;
+
+        // Máquina / Equipamento
+        if (eq !== 'todos' && os.equipamento !== eq) return false;
 
         // Tipo
         if (tipo !== 'todos' && os.tipo !== tipo) return false;
@@ -2086,13 +2113,16 @@
           <td class="py-2.5 px-3 whitespace-nowrap text-zinc-500">${o.data}</td>
           <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${getBadgeClasses(o.status)}">${o.status}</span></td>
           <td class="py-2.5 px-3 whitespace-nowrap">
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${o.natureza === 'Corretiva' ? 'bg-red-50 text-red-700 border border-red-200' : o.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : o.natureza === 'Preditiva' ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'text-zinc-500'}">
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${o.natureza === 'Corretiva' ? 'bg-red-50 text-red-700 border border-red-200' : o.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : o.natureza === 'Preditiva' ? 'bg-orange-50 text-orange-700 border border-orange-200' : 'text-zinc-500'}">
               ${o.natureza || 'Não informada'}
             </span>
           </td>
           <td class="py-2.5 px-3 whitespace-nowrap font-medium text-zinc-800">${o.tipo}</td>
           <td class="py-2.5 px-3 whitespace-nowrap text-zinc-700">${escapeHtml(o.solicitante)}</td>
-          <td class="py-2.5 px-3 whitespace-nowrap text-zinc-700">${escapeHtml(o.local)}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap text-zinc-700">
+            <div class="font-medium text-zinc-800">${escapeHtml(o.local)}</div>
+            ${o.equipamento ? `<div class="text-[10px] text-red-600 font-bold bg-red-50 px-1 py-0.2 rounded mt-0.5 inline-block border border-red-100">${escapeHtml(o.equipamento)}</div>` : ''}
+          </td>
           <td class="py-2.5 px-3 whitespace-nowrap text-zinc-800 font-medium">${o.executante1 || '-'}</td>
           <td class="py-2.5 px-3 whitespace-nowrap font-bold ${o.urgente === 'Sim' ? 'text-red-600' : 'text-zinc-400'}">${o.urgente === 'Sim' ? '🚨 Sim' : 'Não'}</td>
           <td class="py-2.5 px-3 text-zinc-700 max-w-xs truncate">${escapeHtml(o.descricao)}</td>
@@ -2121,6 +2151,7 @@
       const sol = document.getElementById('relFiltroSolicitante')?.value;
       const exec = document.getElementById('relFiltroExecutante')?.value;
       const loc = document.getElementById('relFiltroLocal')?.value;
+      const eq = document.getElementById('relFiltroEquipamento')?.value;
       const tipo = document.getElementById('relFiltroTipo')?.value;
       const nat = document.getElementById('relFiltroNatureza')?.value;
       const urg = document.getElementById('relFiltroUrgente')?.value;
@@ -2152,6 +2183,7 @@
             <div><span class="text-zinc-500">Solicitante:</span> <strong>${sol === 'todos' ? 'Todos' : escapeHtml(sol)}</strong></div>
             <div><span class="text-zinc-500">Executante:</span> <strong>${exec === 'todos' ? 'Todos' : escapeHtml(exec)}</strong></div>
             <div><span class="text-zinc-500">Local:</span> <strong>${loc === 'todos' ? 'Todos' : escapeHtml(loc)}</strong></div>
+            <div><span class="text-zinc-500">Máquina:</span> <strong>${eq === 'todos' || !eq ? 'Todas' : escapeHtml(eq)}</strong></div>
             <div><span class="text-zinc-500">Tipo:</span> <strong>${tipo === 'todos' ? 'Todos' : escapeHtml(tipo)}</strong></div>
             <div><span class="text-zinc-500">Natureza:</span> <strong>${nat === 'todos' ? 'Todas' : escapeHtml(nat)}</strong></div>
             <div><span class="text-zinc-500">Urgência:</span> <strong>${urg === 'todos' ? 'Todas' : urg === 'Sim' ? 'Urgentes' : 'Normais'}</strong></div>
@@ -2198,6 +2230,7 @@
               <th class="p-2">Tipo</th>
               <th class="p-2">Solicitante</th>
               <th class="p-2">Local</th>
+              <th class="p-2">Máquina</th>
               <th class="p-2">Executante</th>
               <th class="p-2">Urg.</th>
               <th class="p-2">Descrição / Solução</th>
@@ -2213,6 +2246,7 @@
                 <td class="p-2 whitespace-nowrap">${o.tipo}</td>
                 <td class="p-2 whitespace-nowrap">${escapeHtml(o.solicitante)}</td>
                 <td class="p-2 whitespace-nowrap">${escapeHtml(o.local)}</td>
+                <td class="p-2 whitespace-nowrap font-bold text-red-700">${escapeHtml(o.equipamento || '-')}</td>
                 <td class="p-2 whitespace-nowrap">${o.executante1 || '-'}</td>
                 <td class="p-2 text-center font-bold ${o.urgente === 'Sim' ? 'text-red-600' : 'text-zinc-400'}">${o.urgente === 'Sim' ? 'Sim' : 'Não'}</td>
                 <td class="p-2 text-zinc-700 text-[10px] leading-tight">${escapeHtml(o.descricao)}${o.observacoes ? `<div class="text-zinc-500 italic mt-0.5">Obs: ${escapeHtml(o.observacoes)}</div>` : ''}</td>
