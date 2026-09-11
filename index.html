@@ -253,17 +253,14 @@
 
       <!-- Footer Info -->
       <div class="p-4 border-t border-zinc-800/80 bg-zinc-950/60 text-xs">
-        <div class="bg-zinc-900/90 rounded-xl p-3 border border-zinc-800 mb-2">
-          <div class="font-bold text-zinc-300 flex items-center gap-1.5 mb-0.5">
+        <div class="bg-zinc-900/90 rounded-xl p-3 border border-zinc-800">
+          <div class="font-bold text-zinc-100 flex items-center gap-2 mb-1">
             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-red-400"></i>
-            <span>King &amp; Joe Supabase</span>
+            <span>Desenvolvedor Robson Vilela</span>
           </div>
-          <p class="text-[11px] text-zinc-400">Base em nuvem com sincronização em tempo real.</p>
-        </div>
-        <div class="text-[11px] text-zinc-500 leading-snug">
-          <div class="font-bold text-zinc-300">By Robson Vilela</div>
-          <div class="text-[10px] text-zinc-400">Desenvolvedor Robson Vilela</div>
-          <div class="text-[10px] text-zinc-500">© 2026</div>
+          <div class="font-bold text-zinc-200 text-xs pl-5">
+            © 2026
+          </div>
         </div>
       </div>
     </aside>
@@ -502,7 +499,6 @@
               </div>
               <div>
                 <h3 class="text-xl font-extrabold text-zinc-900">Área de Supervisão Restrita</h3>
-                <p class="text-xs text-zinc-500 mt-1">Acesso exclusivo para encarregados e gestores da King &amp; Joe.</p>
               </div>
               <form id="formLoginSupervisao" class="space-y-4 text-left">
                 <div>
@@ -1721,24 +1717,36 @@
         });
       }
 
-      // Tipos Map - Elétrica em Amarelo (#eab308)
+      // Tipos Map:
+      // Outros: violeta (#8b5cf6)
+      // Elétrica: vermelho (#dc2626)
+      // Civil: cinza (#6b7280)
+      // Mecânica: azul (#2563eb)
+      // Instalação: rosa (#ec4899)
+      // Hidráulica: verde (#16a34a)
+      // Geral: amarelo claro (#fde047)
+      // Refrigeração: laranja (#ea580c)
       const tiposMap = {};
       lista.forEach(o => {
         const tp = o.tipo || 'Outros';
         tiposMap[tp] = (tiposMap[tp] || 0) + 1;
       });
 
-      const tiposLabels = Object.keys(tiposMap).length ? Object.keys(tiposMap) : ['Sem dados'];
-      const tiposCoresPadrao = {
-        'Elétrica': '#eab308',
-        'Mecânica': '#2563eb',
-        'Refrigeração': '#06b6d4',
-        'Hidráulica': '#3b82f6',
-        'Civil': '#78716c',
-        'Instalação': '#8b5cf6',
-        'Outros': '#64748b'
+      const getCorTipoHTML = (nome) => {
+        const t = (nome || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        if (t.includes('eletric')) return '#dc2626'; // Vermelho
+        if (t.includes('mecanic')) return '#2563eb'; // Azul
+        if (t.includes('refrigerac')) return '#ea580c'; // Laranja
+        if (t.includes('hidraulic')) return '#16a34a'; // Verde
+        if (t.includes('civil')) return '#6b7280'; // Cinza
+        if (t.includes('instalac')) return '#ec4899'; // Rosa
+        if (t.includes('geral')) return '#fde047'; // Amarelo claro
+        if (t.includes('outro')) return '#8b5cf6'; // Violeta
+        return '#8b5cf6'; // Violeta padrão
       };
-      const tiposColors = tiposLabels.map(tp => tiposCoresPadrao[tp] || '#a855f7');
+
+      const tiposLabels = Object.keys(tiposMap).length ? Object.keys(tiposMap) : ['Sem dados'];
+      const tiposColors = tiposLabels.map(tp => getCorTipoHTML(tp));
 
       if (chartTipos) chartTipos.destroy();
       const ctxTipos = document.getElementById('chartTiposCanvas')?.getContext('2d');
