@@ -71,7 +71,8 @@
       footer,
       #modalDetalheOS,
       #modalConfirmarExclusao,
-      #modalImportCSV {
+      #modalImportCSV,
+      #modalConfigAlertas {
         display: none !important;
       }
 
@@ -184,6 +185,10 @@
             <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
             <span id="navCounterUrgentes">0 Urgentes</span>
           </div>
+          <button id="navPillPreventivas" onclick="abrirModalConfigAlertas()" class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition-colors" title="Manutenções preventivas/preditivas próximas">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+            <span id="navCounterPreventivas">0 Prev. Próx.</span>
+          </button>
         </div>
 
         <!-- Connection Badge & Action Buttons -->
@@ -192,6 +197,11 @@
             <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
             <span>Conectando...</span>
           </div>
+
+          <button id="btnAbrirConfigAlertas" onclick="abrirModalConfigAlertas()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 transition-colors" title="Configurar E-mail &amp; Google Apps Script">
+            <i data-lucide="mail-check" class="w-4 h-4 text-red-400"></i>
+            <span class="hidden sm:inline">Alertas E-mail</span>
+          </button>
 
           <button id="btnRecarregarSupabase" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors" title="Sincronizar dados">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
@@ -543,6 +553,10 @@
                     <i data-lucide="database-backup" class="w-3.5 h-3.5"></i>
                     <span>Backups &amp; CSV</span>
                   </button>
+                  <button id="btnSubPreventivas" onclick="trocarSubAbaSupervisao('preventivas')" class="px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 transition-all flex items-center gap-1.5">
+                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span>Preventivas &amp; Alertas</span>
+                  </button>
                 </div>
 
                 <button onclick="bloquearSupervisao()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-zinc-600 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors border border-zinc-200" title="Bloquear Sessão">
@@ -856,6 +870,77 @@
                 </div>
               </div>
             </div>
+
+            <!-- SUB-ABA 4: AGENDA DE PREVENTIVAS & ALERTAS AUTOMÁTICOS -->
+            <div id="subSecaoPreventivas" class="hidden space-y-6">
+              <div class="bg-white p-6 rounded-2xl border border-zinc-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center">
+                    <i data-lucide="calendar-clock" class="w-6 h-6"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-lg font-black text-zinc-900">Agenda Preventiva / Preditiva &amp; Alertas (7 dias)</h3>
+                    <p class="text-xs text-zinc-500">Acompanhamento das datas de próxima manutenção e disparos automáticos via Google Apps Script.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button onclick="abrirModalConfigAlertas()" class="flex items-center gap-1.5 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-colors shadow-xs">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Configurar Apps Script &amp; E-mail</span>
+                  </button>
+                  <button onclick="verificarEEnviarAlertasPreventivas(true)" class="flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors shadow-xs">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Verificar &amp; Enviar Lembretes Agora</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-xs">
+                  <span class="text-[11px] font-bold text-zinc-500 uppercase">Agendadas</span>
+                  <div id="prevKpiTotal" class="text-2xl font-black text-zinc-900 mt-1">0</div>
+                  <div class="text-[11px] text-zinc-400">Preventivas / Preditivas</div>
+                </div>
+                <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-xs">
+                  <span class="text-[11px] font-bold text-amber-800 uppercase">Janela 7 Dias</span>
+                  <div id="prevKpiJanela" class="text-2xl font-black text-amber-900 mt-1">0</div>
+                  <div class="text-[11px] text-amber-700">Faltam até 7 dias</div>
+                </div>
+                <div class="bg-rose-50 p-4 rounded-2xl border border-rose-200 shadow-xs">
+                  <span class="text-[11px] font-bold text-rose-800 uppercase">Vencidas</span>
+                  <div id="prevKpiVencidas" class="text-2xl font-black text-rose-900 mt-1">0</div>
+                  <div class="text-[11px] text-rose-700">Data já ultrapassada</div>
+                </div>
+                <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 shadow-xs">
+                  <span class="text-[11px] font-bold text-emerald-800 uppercase">E-mails Enviados</span>
+                  <div id="prevKpiEnviados" class="text-2xl font-black text-emerald-900 mt-1">0</div>
+                  <div class="text-[11px] text-emerald-700">Gestor notificado</div>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs text-zinc-700">
+                    <thead class="bg-zinc-100 text-zinc-600 font-bold uppercase tracking-wider border-b border-zinc-200">
+                      <tr>
+                        <th class="py-3 px-4">OS</th>
+                        <th class="py-3 px-4">Natureza</th>
+                        <th class="py-3 px-4">Equipamento / Local</th>
+                        <th class="py-3 px-4">Próx. Manutenção</th>
+                        <th class="py-3 px-4">Prazo</th>
+                        <th class="py-3 px-4">E-mail Destino</th>
+                        <th class="py-3 px-4">Status E-mail</th>
+                        <th class="py-3 px-4 text-right">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tabelaAgendaPreventivasBody" class="divide-y divide-zinc-200">
+                      <!-- Injected by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -956,6 +1041,50 @@
                 <option value="Robson">Robson</option>
                 <option value="Técnico Externo">Técnico Externo</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Programação de Próxima Manutenção (Preventiva / Preditiva ao Concluir) -->
+          <div id="boxAgendamentoPreventiva" class="hidden p-4 rounded-xl bg-blue-50/80 border border-blue-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-blue-950 font-bold text-xs uppercase tracking-wider">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-blue-600"></i>
+                <span>Programação de Próxima Manutenção</span>
+              </div>
+              <span id="badgeStatusAlertaModal" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                Lembrete 7 dias antes
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-blue-950 uppercase tracking-wider mb-1">Data da Próxima Manutenção</label>
+                <input id="modalOSProximaManutencao" type="date" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-semibold text-zinc-900 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center gap-1 mt-1.5">
+                  <button type="button" onclick="definirDataProximaAtalho(30)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+30 dias</button>
+                  <button type="button" onclick="definirDataProximaAtalho(60)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+60 dias</button>
+                  <button type="button" onclick="definirDataProximaAtalho(90)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+90 dias</button>
+                  <button type="button" onclick="definirDataProximaAtalho(180)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+6 meses</button>
+                  <button type="button" onclick="definirDataProximaAtalho(365)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+1 ano</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-blue-950 uppercase tracking-wider mb-1">E-mail para Notificação (Gestor)</label>
+                <input id="modalOSEmailNotificacao" type="email" placeholder="gestor@empresa.com.br" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-medium text-zinc-900 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm">
+                <p class="text-[10px] text-blue-800/80 mt-1">Receberá o lembrete automático 7 dias antes da data.</p>
+              </div>
+            </div>
+
+            <div id="infoCalculoAlerta7d" class="text-[11px] text-blue-900 bg-white/80 border border-blue-200/80 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span>Selecione uma data para calcular o disparo automático do lembrete.</span>
+            </div>
+
+            <div id="avisoAppsScriptModal" class="hidden text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <span>⚠ URL do Google Apps Script ainda não configurada para envio de e-mail.</span>
+              <button type="button" onclick="abrirModalConfigAlertas()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-[10px]">
+                Configurar Apps Script
+              </button>
             </div>
           </div>
 
@@ -1074,6 +1203,104 @@
     </div>
   </div>
 
+  <!-- MODAL: CONFIGURAÇÃO DE NOTIFICAÇÕES (GOOGLE APPS SCRIPT) & PRÓXIMAS PREVENTIVAS -->
+  <div id="modalConfigAlertas" class="fixed inset-0 z-50 bg-black/65 hidden items-center justify-center p-3 sm:p-6 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white text-zinc-900 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col border border-zinc-200">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-zinc-50 rounded-t-2xl">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 border border-red-200 flex items-center justify-center">
+            <i data-lucide="mail-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-zinc-900 text-base">Alertas de Manutenção &amp; Google Apps Script</h3>
+            <p class="text-[11px] text-zinc-500">Notificação automática ao gestor quando faltarem 7 dias para Preventivas e Preditivas</p>
+          </div>
+        </div>
+        <button onclick="fecharModalConfigAlertas()" class="p-2 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-200 rounded-xl">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto flex-1 space-y-5 text-xs">
+        <form id="formConfigAlertas" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">E-mail Padrão do Gestor (Receber Notificações) *</label>
+            <input id="cfgEmailGestor" type="email" placeholder="gestor@kingjoe.com.br" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-red-500 outline-none text-sm font-medium text-zinc-900">
+            <p class="text-[11px] text-zinc-500 mt-1">Este e-mail será preenchido automaticamente ao concluir uma OS Preventiva ou Preditiva (podendo ser alterado por OS).</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">URL do Web App (Google Apps Script) *</label>
+            <input id="cfgAppsScriptUrl" type="url" placeholder="https://script.google.com/macros/s/SEU_ID_AQUI/exec" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:ring-2 focus:ring-red-500 outline-none text-sm font-mono text-zinc-900">
+            <p class="text-[11px] text-zinc-500 mt-1">Cole a URL gerada ao implantar seu script do Google como <strong>App da Web</strong> (Acesso: <em>Qualquer pessoa</em>).</p>
+          </div>
+
+          <div id="cfgFeedbackBox" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="testarEnvioAppsScript()" id="btnTestarAppsScript" class="flex items-center gap-1.5 px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-semibold transition-colors">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span>Testar Envio de E-mail</span>
+              </button>
+              <button type="button" onclick="verificarEEnviarAlertasPreventivas(true)" class="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-colors">
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                <span>Verificar &amp; Disparar Pendentes</span>
+              </button>
+            </div>
+            <button type="submit" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-colors shadow-sm">
+              Salvar Configurações
+            </button>
+          </div>
+        </form>
+
+        <!-- Próximas manutenções resumidas -->
+        <div class="space-y-2 pt-2 border-t border-zinc-200">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-zinc-800 uppercase tracking-wider text-[11px]">Próximas Manutenções Programadas</h4>
+            <span id="cfgContagemProximas" class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">0 agendadas</span>
+          </div>
+          <div id="cfgListaProximas" class="max-h-44 overflow-y-auto divide-y divide-zinc-100 border border-zinc-200 rounded-xl bg-zinc-50/50">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+
+        <!-- Guia Rápido Apps Script & SQL Supabase -->
+        <details class="border border-zinc-200 rounded-xl bg-zinc-50 p-3.5">
+          <summary class="font-bold text-zinc-800 cursor-pointer select-none flex items-center justify-between">
+            <span>📄 Integração Google Apps Script &amp; Colunas no Supabase (Clique para ver)</span>
+          </summary>
+          <div class="mt-3 space-y-3 text-[11px] text-zinc-700">
+            <div>
+              <p class="font-bold text-zinc-900 mb-1">1. Seu script do Google Apps Script (compatível diretamente):</p>
+              <pre class="bg-zinc-950 text-zinc-100 p-3 rounded-lg overflow-x-auto font-mono text-[10px]">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  MailApp.sendEmail({
+    to: data.to,
+    subject: data.subject,
+    body: data.text,
+    htmlBody: data.html || data.text
+  });
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+              <p class="text-zinc-500 mt-1">Em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong>, selecione <em>Executar como: Eu</em> e <em>Quem pode acessar: Qualquer pessoa</em>.</p>
+            </div>
+            <div>
+              <p class="font-bold text-zinc-900 mb-1">2. SQL opcional para salvar os agendamentos na nuvem (Supabase):</p>
+              <pre class="bg-zinc-950 text-zinc-100 p-3 rounded-lg overflow-x-auto font-mono text-[10px]">ALTER TABLE ordens_servico
+  ADD COLUMN IF NOT EXISTS proxima_manutencao TEXT,
+  ADD COLUMN IF NOT EXISTS email_notificacao TEXT,
+  ADD COLUMN IF NOT EXISTS alerta_enviado TEXT,
+  ADD COLUMN IF NOT EXISTS alerta_enviado_em TEXT;</pre>
+              <p class="text-zinc-500 mt-1">Se ainda não criar essas colunas no Supabase, o sistema salva automaticamente no cache local do navegador sem erros.</p>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
   <!-- APPLICATION LOGIC IN JAVASCRIPT (STANDALONE) -->
   <script>
     /* Supabase Credentials & Table constants */
@@ -1094,6 +1321,12 @@
     let subAbaSupervisaoAtual = 'auditoria';
     let relPeriodoAtivo = 'todos';
 
+    const LS_APPS_SCRIPT_URL = 'kingjoe_apps_script_url';
+    const LS_EMAIL_GESTOR = 'kingjoe_email_gestor';
+    const LS_PREVENTIVAS_META = 'kingjoe_preventivas_meta';
+    let verificandoAlertasEmAndamento = false;
+    let resetarAlertaFlagModal = false;
+
     // Helper: Current time in America/Sao_Paulo (Brasília)
     function agoraBrasil() {
       const agora = new Date();
@@ -1109,6 +1342,59 @@
       };
     }
 
+    function hojeBrasilISO() {
+      const partes = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        day: '2-digit', month: '2-digit', year: 'numeric'
+      }).formatToParts(new Date());
+      const get = (tipo) => partes.find(p => p.type === tipo)?.value || '';
+      return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+
+    function formatarDataBRdeISO(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function somarDiasISO(baseISO, dias) {
+      const base = baseISO && /^\d{4}-\d{2}-\d{2}$/.test(baseISO) ? baseISO : hojeBrasilISO();
+      const [y, m, d] = base.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + dias));
+      const yy = dt.getUTCFullYear();
+      const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getUTCDate()).padStart(2, '0');
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function calcularDiasRestantesISO(isoAlvo) {
+      if (!isoAlvo || !/^\d{4}-\d{2}-\d{2}$/.test(isoAlvo)) return null;
+      const [ty, tm, td] = isoAlvo.split('-').map(Number);
+      const [hy, hm, hd] = hojeBrasilISO().split('-').map(Number);
+      const utcAlvo = Date.UTC(ty, tm - 1, td);
+      const utcHoje = Date.UTC(hy, hm - 1, hd);
+      return Math.round((utcAlvo - utcHoje) / 86400000);
+    }
+
+    function getPreventivasMetaMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LS_PREVENTIVAS_META) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function salvarPreventivaMetaLocal(id, meta) {
+      const map = getPreventivasMetaMap();
+      map[String(id)] = {
+        proxima_manutencao: meta.proxima_manutencao || '',
+        email_notificacao: meta.email_notificacao || '',
+        alerta_enviado: meta.alerta_enviado || 'Não',
+        alerta_enviado_em: meta.alerta_enviado_em || ''
+      };
+      localStorage.setItem(LS_PREVENTIVAS_META, JSON.stringify(map));
+    }
+
     // Initialize Supabase & App
     document.addEventListener('DOMContentLoaded', async () => {
       lucide.createIcons();
@@ -1117,6 +1403,8 @@
       await carregarDados();
       configurarEventos();
       navegarPara('cadastro');
+      // Verificação periódica automática a cada 15 minutos enquanto o sistema estiver aberto
+      setInterval(() => verificarEEnviarAlertasPreventivas(false), 15 * 60 * 1000);
     });
 
     function inicializarRelogio() {
@@ -1176,24 +1464,37 @@
           }
         }
 
-        ordens = allData.map(row => ({
-          id: Number(row.id),
-          descricao: String(row.descricao || ''),
-          data: String(row.data || ''),
-          hora_abertura: String(row.hora_abertura || ''),
-          solicitante: String(row.solicitante || ''),
-          local: String(row.local || ''),
-          equipamento: String(row.equipamento || ''),
-          tipo: String(row.tipo || 'Geral'),
-          natureza: String(row.natureza || 'Não informada'),
-          status: String(row.status || 'Pendente'),
-          data_conclusao: String(row.data_conclusao || ''),
-          hora_conclusao: String(row.hora_conclusao || ''),
-          executante1: String(row.executante1 || ''),
-          executante2: String(row.executante2 || ''),
-          urgente: String(row.urgente === 'Sim' ? 'Sim' : 'Não'),
-          observacoes: String(row.observacoes || '')
-        }));
+        const metaMap = getPreventivasMetaMap();
+
+        ordens = allData.map(row => {
+          const metaLocal = metaMap[String(row.id)] || {};
+          const prox = String(row.proxima_manutencao || metaLocal.proxima_manutencao || '');
+          const emailNotif = String(row.email_notificacao || metaLocal.email_notificacao || '');
+          const alertaEnv = String(row.alerta_enviado || metaLocal.alerta_enviado || 'Não');
+          const alertaEnvEm = String(row.alerta_enviado_em || metaLocal.alerta_enviado_em || '');
+          return {
+            id: Number(row.id),
+            descricao: String(row.descricao || ''),
+            data: String(row.data || ''),
+            hora_abertura: String(row.hora_abertura || ''),
+            solicitante: String(row.solicitante || ''),
+            local: String(row.local || ''),
+            equipamento: String(row.equipamento || ''),
+            tipo: String(row.tipo || 'Geral'),
+            natureza: String(row.natureza || 'Não informada'),
+            status: String(row.status || 'Pendente'),
+            data_conclusao: String(row.data_conclusao || ''),
+            hora_conclusao: String(row.hora_conclusao || ''),
+            executante1: String(row.executante1 || ''),
+            executante2: String(row.executante2 || ''),
+            urgente: String(row.urgente === 'Sim' ? 'Sim' : 'Não'),
+            observacoes: String(row.observacoes || ''),
+            proxima_manutencao: prox,
+            email_notificacao: emailNotif,
+            alerta_enviado: alertaEnv,
+            alerta_enviado_em: alertaEnvEm
+          };
+        });
 
         if (statusBadge) {
           statusBadge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border bg-emerald-950/40 text-emerald-300 border-emerald-800/60';
@@ -1204,7 +1505,11 @@
         renderizarListaUltimasAbertas();
         atualizarDashboard();
         renderizarSnapshots();
-        if (supervisaoAutenticada) renderizarSupervisao();
+        if (supervisaoAutenticada) {
+          renderizarSupervisao();
+          if (subAbaSupervisaoAtual === 'preventivas') renderizarAgendaPreventivas();
+        }
+        verificarEEnviarAlertasPreventivas(false);
 
       } catch (err) {
         console.warn('Erro na consulta do Supabase:', err);
@@ -1219,6 +1524,12 @@
       const pendentes = ordens.filter(o => o.status === 'Pendente').length;
       const execucao = ordens.filter(o => o.status === 'Em execução').length;
       const urgentes = ordens.filter(o => o.urgente === 'Sim' && o.status !== 'Concluído').length;
+      const prevProximas = ordens.filter(o => {
+        if (!o.proxima_manutencao) return false;
+        if (o.natureza !== 'Preventiva' && o.natureza !== 'Preditiva') return false;
+        const dias = calcularDiasRestantesISO(o.proxima_manutencao);
+        return dias !== null && dias <= 7;
+      }).length;
 
       document.getElementById('navCounterPendentes').textContent = `${pendentes} Pendentes`;
       document.getElementById('navCounterExecucao').textContent = `${execucao} Em Execução`;
@@ -1230,6 +1541,16 @@
         document.getElementById('navCounterUrgentes').textContent = `${urgentes} Urgente${urgentes > 1 ? 's' : ''}`;
       } else {
         pillUrgentes.classList.add('hidden');
+      }
+
+      const pillPrev = document.getElementById('navPillPreventivas');
+      if (pillPrev) {
+        if (prevProximas > 0) {
+          pillPrev.classList.remove('hidden');
+          document.getElementById('navCounterPreventivas').textContent = `${prevProximas} Prev. Próx.`;
+        } else {
+          pillPrev.classList.add('hidden');
+        }
       }
     }
 
@@ -1373,6 +1694,17 @@
         }
       });
 
+      // Listeners dinâmicos no Modal Detalhe para Preventiva/Preditiva
+      document.getElementById('modalOSSelectStatus')?.addEventListener('change', atualizarVisibilidadePreventivaModal);
+      document.getElementById('modalOSSelectNatureza')?.addEventListener('change', atualizarVisibilidadePreventivaModal);
+      document.getElementById('modalOSProximaManutencao')?.addEventListener('change', atualizarInfoAlertaModal);
+
+      // Submit Config Alertas
+      document.getElementById('formConfigAlertas')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        salvarConfigAlertas();
+      });
+
       // Modal Edit Submit
       document.getElementById('formModalEditarOS')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1385,6 +1717,29 @@
         const ex2 = document.getElementById('modalOSSelectExec2').value;
         const obs = document.getElementById('modalOSTextObservacoes').value.trim();
 
+        const ehPreventivaOuPreditiva = (nat === 'Preventiva' || nat === 'Preditiva');
+        const proxManut = ehPreventivaOuPreditiva ? (document.getElementById('modalOSProximaManutencao')?.value || '') : '';
+        const emailNotif = ehPreventivaOuPreditiva ? (document.getElementById('modalOSEmailNotificacao')?.value.trim() || '') : '';
+
+        if (st === 'Concluído' && ehPreventivaOuPreditiva && proxManut && !emailNotif) {
+          alert('Informe o e-mail que receberá a notificação da próxima manutenção.');
+          document.getElementById('modalOSEmailNotificacao')?.focus();
+          return;
+        }
+
+        const osAtual = ordens.find(o => o.id === id);
+        let alertaEnv = osAtual?.alerta_enviado || 'Não';
+        let alertaEnvEm = osAtual?.alerta_enviado_em || '';
+
+        if (!proxManut || proxManut !== (osAtual?.proxima_manutencao || '') || resetarAlertaFlagModal) {
+          alertaEnv = 'Não';
+          alertaEnvEm = '';
+        }
+
+        if (emailNotif) {
+          localStorage.setItem(LS_EMAIL_GESTOR, emailNotif);
+        }
+
         const alteracoes = {
           equipamento: eq,
           status: st,
@@ -1392,10 +1747,13 @@
           natureza: nat,
           executante1: ex1,
           executante2: ex2,
-          observacoes: obs
+          observacoes: obs,
+          proxima_manutencao: proxManut,
+          email_notificacao: emailNotif,
+          alerta_enviado: alertaEnv,
+          alerta_enviado_em: alertaEnvEm
         };
 
-        const osAtual = ordens.find(o => o.id === id);
         if (st === 'Concluído' && osAtual?.status !== 'Concluído') {
           const br = agoraBrasil();
           alteracoes.data_conclusao = br.data;
@@ -1406,23 +1764,15 @@
         }
 
         try {
-          let { error } = await supabaseClient
-            .from(TABLE_NAME)
-            .update(alteracoes)
-            .eq('id', id);
+          // Salva metadados de preventiva localmente como garantia mesmo se colunas não existirem no Supabase
+          salvarPreventivaMetaLocal(id, {
+            proxima_manutencao: proxManut,
+            email_notificacao: emailNotif,
+            alerta_enviado: alertaEnv,
+            alerta_enviado_em: alertaEnvEm
+          });
 
-          // Fallback caso a coluna ainda não exista no banco
-          if (error && (error.message?.includes('natureza') || error.message?.includes('equipamento') || error.code === '42703')) {
-            console.warn('Coluna ausente no banco. Retentando update sem colunas extras...');
-            const { natureza: _n, equipamento: _eq, ...altBase } = alteracoes;
-            const retry = await supabaseClient
-              .from(TABLE_NAME)
-              .update(altBase)
-              .eq('id', id);
-            error = retry.error;
-          }
-
-          if (error) throw error;
+          await updateOSComFallback(id, alteracoes);
           fecharModalDetalhe();
           await carregarDados(false);
         } catch (err) {
@@ -1498,11 +1848,50 @@
       `).join('');
     }
 
+    async function updateOSComFallback(id, alteracoes) {
+      let payload = { ...alteracoes };
+      const opcionais = ['proxima_manutencao', 'email_notificacao', 'alerta_enviado', 'alerta_enviado_em', 'natureza', 'equipamento'];
+
+      let { error } = await supabaseClient
+        .from(TABLE_NAME)
+        .update(payload)
+        .eq('id', id);
+
+      // Se alguma coluna opcional ainda não existir no Supabase, remove e retenta
+      if (error && (error.code === '42703' || error.code === 'PGRST204' || opcionais.some(c => error.message?.includes(c)))) {
+        console.warn('Coluna opcional ausente no Supabase. Salvando campos compatíveis e mantendo agenda local.');
+        const payloadLimpo = { ...payload };
+        ['proxima_manutencao', 'email_notificacao', 'alerta_enviado', 'alerta_enviado_em'].forEach(c => {
+          delete payloadLimpo[c];
+        });
+        if (error.message?.includes('natureza')) delete payloadLimpo.natureza;
+        if (error.message?.includes('equipamento')) delete payloadLimpo.equipamento;
+
+        let retry = await supabaseClient
+          .from(TABLE_NAME)
+          .update(payloadLimpo)
+          .eq('id', id);
+
+        if (retry.error && (retry.error.code === '42703' || retry.error.code === 'PGRST204')) {
+          delete payloadLimpo.natureza;
+          delete payloadLimpo.equipamento;
+          retry = await supabaseClient
+            .from(TABLE_NAME)
+            .update(payloadLimpo)
+            .eq('id', id);
+        }
+        error = retry.error;
+      }
+
+      if (error) throw error;
+    }
+
     /* MODAL DETALHE */
     function abrirModalDetalhe(id) {
       const os = ordens.find(o => o.id === id);
       if (!os) return;
 
+      resetarAlertaFlagModal = false;
       document.getElementById('modalOSIdInput').value = os.id;
       document.getElementById('modalOSIdBadge').textContent = `OS #${os.id}`;
       
@@ -1527,12 +1916,105 @@
       document.getElementById('modalOSSelectExec2').value = os.executante2 || '';
       document.getElementById('modalOSTextObservacoes').value = os.observacoes || '';
 
+      const emailDefault = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+      const elProx = document.getElementById('modalOSProximaManutencao');
+      const elEmail = document.getElementById('modalOSEmailNotificacao');
+      if (elProx) elProx.value = os.proxima_manutencao || '';
+      if (elEmail) elEmail.value = os.email_notificacao || emailDefault;
+
       document.getElementById('btnModalImprimir').onclick = () => abrirModalFicha(os.id);
+
+      atualizarVisibilidadePreventivaModal();
 
       const modal = document.getElementById('modalDetalheOS');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       lucide.createIcons();
+    }
+
+    function atualizarVisibilidadePreventivaModal() {
+      const st = document.getElementById('modalOSSelectStatus')?.value;
+      const nat = document.getElementById('modalOSSelectNatureza')?.value;
+      const box = document.getElementById('boxAgendamentoPreventiva');
+      if (!box) return;
+
+      const ehPrevPred = (nat === 'Preventiva' || nat === 'Preditiva');
+      const proxAtual = document.getElementById('modalOSProximaManutencao')?.value || '';
+
+      if ((st === 'Concluído' && ehPrevPred) || (ehPrevPred && proxAtual)) {
+        box.classList.remove('hidden');
+        const elEmail = document.getElementById('modalOSEmailNotificacao');
+        if (elEmail && !elEmail.value) {
+          elEmail.value = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+        }
+        atualizarInfoAlertaModal();
+      } else {
+        box.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    function definirDataProximaAtalho(dias) {
+      const novaData = somarDiasISO(hojeBrasilISO(), dias);
+      const input = document.getElementById('modalOSProximaManutencao');
+      if (input) {
+        input.value = novaData;
+        atualizarInfoAlertaModal();
+      }
+    }
+
+    function resetarAlertaOSModal() {
+      resetarAlertaFlagModal = true;
+      atualizarInfoAlertaModal();
+    }
+
+    function atualizarInfoAlertaModal() {
+      const id = Number(document.getElementById('modalOSIdInput')?.value);
+      const os = ordens.find(o => o.id === id);
+      const dataProx = document.getElementById('modalOSProximaManutencao')?.value || '';
+      const infoEl = document.getElementById('infoCalculoAlerta7d');
+      const badgeEl = document.getElementById('badgeStatusAlertaModal');
+      const avisoScript = document.getElementById('avisoAppsScriptModal');
+
+      const appsUrl = localStorage.getItem(LS_APPS_SCRIPT_URL) || '';
+      if (avisoScript) {
+        if (!appsUrl) avisoScript.classList.remove('hidden');
+        else avisoScript.classList.add('hidden');
+      }
+
+      if (!infoEl || !badgeEl) return;
+
+      if (!dataProx) {
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+        badgeEl.textContent = 'Lembrete 7 dias antes';
+        infoEl.innerHTML = '<span>Selecione uma data para calcular o disparo automático do lembrete (7 dias antes).</span>';
+        return;
+      }
+
+      const dataAlertaISO = somarDiasISO(dataProx, -7);
+      const diasRest = calcularDiasRestantesISO(dataProx);
+      const jaEnviado = os && os.alerta_enviado === 'Sim' && os.proxima_manutencao === dataProx && !resetarAlertaFlagModal;
+
+      if (jaEnviado) {
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badgeEl.textContent = 'E-mail Enviado';
+        infoEl.innerHTML = `
+          <span>✅ Lembrete já enviado em <strong>${escapeHtml(os.alerta_enviado_em || 'registro anterior')}</strong>.</span>
+          <button type="button" onclick="resetarAlertaOSModal()" class="px-2 py-0.5 rounded bg-white border border-blue-300 text-blue-800 font-bold text-[10px] hover:bg-blue-100">Permitir reenvio</button>
+        `;
+      } else if (diasRest !== null && diasRest >= 0 && diasRest <= 7) {
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+        badgeEl.textContent = `Faltam ${diasRest} dia(s)!`;
+        infoEl.innerHTML = `<span>🔔 Faltam <strong>${diasRest} dia(s)</strong> para <strong>${formatarDataBRdeISO(dataProx)}</strong>. Ao salvar, o e-mail automático será disparado agora.</span>`;
+      } else if (diasRest !== null && diasRest < 0) {
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+        badgeEl.textContent = 'Data passada';
+        infoEl.innerHTML = `<span>⚠ A data <strong>${formatarDataBRdeISO(dataProx)}</strong> já passou. Escolha uma data futura para agendar o lembrete.</span>`;
+      } else {
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+        badgeEl.textContent = `Faltam ${diasRest} dias`;
+        infoEl.innerHTML = `<span>📅 Próxima manutenção em <strong>${formatarDataBRdeISO(dataProx)}</strong>. Lembrete automático previsto para <strong>${formatarDataBRdeISO(dataAlertaISO)}</strong> (7 dias antes).</span>`;
+      }
     }
 
     function fecharModalDetalhe() {
@@ -1610,6 +2092,15 @@
           <span class="text-xs font-bold uppercase text-zinc-500 tracking-wider block mb-1.5">OBSERVAÇÕES TÉCNICAS E MATERIAIS UTILIZADOS</span>
           <div class="p-2.5 bg-zinc-50 rounded-lg border border-zinc-100 text-sm text-zinc-700 min-h-[45px]">${escapeHtml(os.observacoes || 'Nenhuma observação técnica registrada.')}</div>
         </div>
+
+        ${os.proxima_manutencao ? `
+        <div class="border border-blue-200 bg-blue-50 rounded-xl p-3 mb-4 text-xs flex items-center justify-between">
+          <div>
+            <span class="font-bold uppercase text-blue-900 block text-[10px]">PRÓXIMA MANUTENÇÃO PROGRAMADA (${escapeHtml(os.natureza)})</span>
+            <span class="font-black text-blue-800 text-sm">${formatarDataBRdeISO(os.proxima_manutencao)}</span>
+          </div>
+          ${os.email_notificacao ? `<div class="text-right"><span class="text-[10px] uppercase font-bold text-blue-900 block">NOTIFICAÇÃO (7 DIAS ANTES)</span><span class="font-semibold text-blue-800">${escapeHtml(os.email_notificacao)}</span></div>` : ''}
+        </div>` : ''}
 
         <div class="pt-6 mt-6 border-t border-zinc-200 grid grid-cols-2 gap-8 text-center">
           <div><div class="border-t border-zinc-400 mx-6 pt-1.5"><p class="text-xs font-bold text-zinc-800">${escapeHtml(os.solicitante)}</p><p class="text-[11px] text-zinc-500">Visto do Solicitante</p></div></div>
@@ -1804,16 +2295,19 @@
       const subAud = document.getElementById('subSecaoAuditoria');
       const subRel = document.getElementById('subSecaoRelatorios');
       const subBkp = document.getElementById('subSecaoBackups');
+      const subPrev = document.getElementById('subSecaoPreventivas');
 
       const btnAud = document.getElementById('btnSubAuditoria');
       const btnRel = document.getElementById('btnSubRelatorios');
       const btnBkp = document.getElementById('btnSubBackups');
+      const btnPrev = document.getElementById('btnSubPreventivas');
 
       if (!subAud || !subRel || !subBkp) return;
 
       subAud.classList.add('hidden');
       subRel.classList.add('hidden');
       subBkp.classList.add('hidden');
+      if (subPrev) subPrev.classList.add('hidden');
 
       const inativoClass = 'px-3 py-1.5 rounded-lg text-zinc-600 hover:text-zinc-900 transition-all flex items-center gap-1.5';
       const ativoClass = 'px-3 py-1.5 rounded-lg bg-white text-zinc-900 shadow-xs transition-all flex items-center gap-1.5 font-bold';
@@ -1821,6 +2315,7 @@
       btnAud.className = inativoClass;
       btnRel.className = inativoClass;
       btnBkp.className = inativoClass;
+      if (btnPrev) btnPrev.className = inativoClass;
 
       if (sub === 'auditoria') {
         subAud.classList.remove('hidden');
@@ -1835,6 +2330,10 @@
         subBkp.classList.remove('hidden');
         btnBkp.className = ativoClass;
         renderizarSnapshots();
+      } else if (sub === 'preventivas' && subPrev) {
+        subPrev.classList.remove('hidden');
+        if (btnPrev) btnPrev.className = ativoClass;
+        renderizarAgendaPreventivas();
       }
       lucide.createIcons();
     }
@@ -1884,6 +2383,7 @@
           <td class="py-3 px-4">
             <div>${os.tipo}</div>
             ${os.natureza && os.natureza !== 'Não informada' ? `<span class="inline-block mt-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${os.natureza === 'Corretiva' ? 'bg-red-50 text-red-700 border border-red-200' : os.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}">${os.natureza}</span>` : ''}
+            ${os.proxima_manutencao ? `<div class="mt-0.5 text-[10px] font-semibold text-blue-700">Próx: ${formatarDataBRdeISO(os.proxima_manutencao)}</div>` : ''}
           </td>
           <td class="py-3 px-4 font-medium">${os.executante1 || '-'}</td>
           <td class="py-3 px-4 text-zinc-500">${os.data}</td>
@@ -2343,8 +2843,8 @@
 
     function exportarCSVCompleto() {
       if (!ordens.length) return alert('Sem dados para exportar.');
-      const cols = ['id', 'descricao', 'data', 'hora_abertura', 'solicitante', 'local', 'tipo', 'natureza', 'status', 'data_conclusao', 'hora_conclusao', 'executante1', 'executante2', 'urgente', 'observacoes'];
-      const headers = ['ID', 'Descrição', 'Data', 'Hora Abertura', 'Solicitante', 'Local', 'Tipo', 'Natureza', 'Status', 'Data Conclusão', 'Hora Conclusão', 'Executante 1', 'Executante 2', 'Urgente', 'Observações'];
+      const cols = ['id', 'descricao', 'data', 'hora_abertura', 'solicitante', 'local', 'equipamento', 'tipo', 'natureza', 'status', 'data_conclusao', 'hora_conclusao', 'executante1', 'executante2', 'urgente', 'observacoes', 'proxima_manutencao', 'email_notificacao', 'alerta_enviado'];
+      const headers = ['ID', 'Descrição', 'Data', 'Hora Abertura', 'Solicitante', 'Local', 'Máquina/Equipamento', 'Tipo', 'Natureza', 'Status', 'Data Conclusão', 'Hora Conclusão', 'Executante 1', 'Executante 2', 'Urgente', 'Observações', 'Próxima Manutenção', 'E-mail Notificação', 'Alerta Enviado'];
       const esc = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
 
       const lines = [
@@ -2513,6 +3013,477 @@
         log(`Erro: ${err.message}`);
         alert('Erro ao importar CSV: ' + err.message);
       }
+    }
+
+    /* ============================================================================
+       NOTIFICAÇÕES AUTOMÁTICAS DE PREVENTIVAS / PREDITIVAS (GOOGLE APPS SCRIPT)
+       ============================================================================ */
+    function abrirModalConfigAlertas() {
+      const elEmail = document.getElementById('cfgEmailGestor');
+      const elUrl = document.getElementById('cfgAppsScriptUrl');
+      const fb = document.getElementById('cfgFeedbackBox');
+      if (elEmail) elEmail.value = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+      if (elUrl) elUrl.value = localStorage.getItem(LS_APPS_SCRIPT_URL) || '';
+      if (fb) fb.classList.add('hidden');
+
+      renderizarListaProximasConfigModal();
+
+      const modal = document.getElementById('modalConfigAlertas');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function fecharModalConfigAlertas() {
+      const modal = document.getElementById('modalConfigAlertas');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function mostrarFeedbackConfigAlertas(msg, tipo = 'info') {
+      const fb = document.getElementById('cfgFeedbackBox');
+      if (!fb) return;
+      fb.classList.remove('hidden');
+      if (tipo === 'success') {
+        fb.className = 'rounded-xl p-3 text-xs font-medium border bg-emerald-50 text-emerald-900 border-emerald-200';
+      } else if (tipo === 'error') {
+        fb.className = 'rounded-xl p-3 text-xs font-medium border bg-rose-50 text-rose-900 border-rose-200';
+      } else {
+        fb.className = 'rounded-xl p-3 text-xs font-medium border bg-blue-50 text-blue-900 border-blue-200';
+      }
+      fb.textContent = msg;
+    }
+
+    function salvarConfigAlertas() {
+      const email = document.getElementById('cfgEmailGestor')?.value.trim() || '';
+      const url = document.getElementById('cfgAppsScriptUrl')?.value.trim() || '';
+
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mostrarFeedbackConfigAlertas('Informe um endereço de e-mail válido.', 'error');
+        return;
+      }
+
+      if (url && !url.startsWith('https://script.google.com/')) {
+        mostrarFeedbackConfigAlertas('A URL do Apps Script deve começar com https://script.google.com/', 'error');
+        return;
+      }
+
+      localStorage.setItem(LS_EMAIL_GESTOR, email);
+      localStorage.setItem(LS_APPS_SCRIPT_URL, url);
+
+      // Se o modal de OS estiver aberto, atualiza o e-mail e oculta aviso se aplicável
+      const modalEmailOS = document.getElementById('modalOSEmailNotificacao');
+      if (modalEmailOS && !modalEmailOS.value && email) {
+        modalEmailOS.value = email;
+      }
+      atualizarInfoAlertaModal();
+
+      mostrarFeedbackConfigAlertas('Configurações salvas! O sistema verificará automaticamente os lembretes de 7 dias.', 'success');
+      verificarEEnviarAlertasPreventivas(false);
+    }
+
+    async function enviarEmailViaAppsScript(to, subject, text, html) {
+      const appsUrl = (localStorage.getItem(LS_APPS_SCRIPT_URL) || '').trim();
+      if (!appsUrl) {
+        throw new Error('URL do Google Apps Script não configurada.');
+      }
+      if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+        throw new Error('E-mail de destino inválido.');
+      }
+
+      // Envia como text/plain;charset=utf-8 para evitar CORS preflight (OPTIONS) no Google Apps Script,
+      // mantendo o JSON intacto em e.postData.contents para JSON.parse(e.postData.contents).
+      const resp = await fetch(appsUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ to, subject, text, html })
+      });
+
+      if (!resp.ok) {
+        throw new Error(`Falha HTTP ${resp.status} ao contatar o Apps Script.`);
+      }
+
+      try {
+        const resJson = await resp.json();
+        if (resJson && resJson.ok === false) {
+          throw new Error(resJson.error || 'O Apps Script retornou erro.');
+        }
+      } catch (e) {
+        // Caso o Apps Script retorne resposta vazia ou texto simples com status 200
+        if (e.message && !e.message.includes('JSON')) throw e;
+      }
+      return true;
+    }
+
+    function montarEmailLembreteOS(os, diasRestantes) {
+      const dataProxBR = formatarDataBRdeISO(os.proxima_manutencao);
+      const prazoTexto = diasRestantes === 0
+        ? 'HOJE'
+        : diasRestantes === 1
+          ? 'AMANHÃ (em 1 dia)'
+          : diasRestantes > 1
+            ? `em ${diasRestantes} dias`
+            : `atrasada há ${Math.abs(diasRestantes)} dia(s)`;
+
+      const assunto = `[King & Joe Manutenção] Lembrete: ${os.natureza} ${prazoTexto} — OS #${os.id}${os.equipamento ? ' (' + os.equipamento + ')' : ''}`;
+
+      const texto = [
+        `LEMBRETE DE MANUTENÇÃO ${String(os.natureza || '').toUpperCase()} — KING & JOE`,
+        ``,
+        `Faltam ${diasRestantes} dia(s) para a próxima manutenção programada (${dataProxBR}).`,
+        ``,
+        `Detalhes da Ordem de Serviço de origem:`,
+        `- OS: #${os.id}`,
+        `- Natureza: ${os.natureza}`,
+        `- Especialidade / Tipo: ${os.tipo || 'Geral'}`,
+        `- Local / Setor: ${os.local || '-'}`,
+        `- Máquina / Equipamento: ${os.equipamento || '-'}`,
+        `- Data Programada: ${dataProxBR}`,
+        `- Última Conclusão: ${os.data_conclusao || '-'} ${os.hora_conclusao || ''}`,
+        `- Executante Anterior: ${os.executante1 || '-'}`,
+        `- Atividade / Descrição: ${os.descricao}`,
+        os.observacoes ? `- Observações Técnicas: ${os.observacoes}` : '',
+        ``,
+        `Por favor, programe a equipe e os materiais necessários para a execução.`
+      ].filter(Boolean).join('\n');
+
+      const html = `
+        <div style="font-family:Arial,Helvetica,sans-serif;max-width:620px;margin:0 auto;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;background:#ffffff;color:#18181b;">
+          <div style="background:#dc2626;color:#ffffff;padding:18px 24px;">
+            <div style="font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">KING &amp; JOE • GESTÃO DE MANUTENÇÃO</div>
+            <h2 style="margin:6px 0 0;font-size:18px;">Lembrete de Manutenção ${escapeHtml(os.natureza)}</h2>
+          </div>
+          <div style="padding:20px 24px;">
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 14px;margin-bottom:16px;color:#1e3a8a;font-size:14px;">
+              <strong>Atenção Gestor:</strong> A próxima manutenção está programada para <strong>${dataProxBR}</strong> (<strong>${prazoTexto}</strong>).
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <tr><td style="padding:6px 0;color:#71717a;width:170px;"><strong>OS de Origem:</strong></td><td style="padding:6px 0;font-weight:bold;color:#dc2626;">#${os.id}</td></tr>
+              <tr><td style="padding:6px 0;color:#71717a;"><strong>Natureza / Tipo:</strong></td><td style="padding:6px 0;">${escapeHtml(os.natureza)} • ${escapeHtml(os.tipo || 'Geral')}</td></tr>
+              <tr><td style="padding:6px 0;color:#71717a;"><strong>Local / Setor:</strong></td><td style="padding:6px 0;">${escapeHtml(os.local || '-')}</td></tr>
+              <tr><td style="padding:6px 0;color:#71717a;"><strong>Máquina / Equip.:</strong></td><td style="padding:6px 0;font-weight:bold;">${escapeHtml(os.equipamento || '-')}</td></tr>
+              <tr><td style="padding:6px 0;color:#71717a;"><strong>Última Conclusão:</strong></td><td style="padding:6px 0;">${escapeHtml(os.data_conclusao || '-')} (${escapeHtml(os.executante1 || 'Sem executante')})</td></tr>
+            </table>
+            <div style="margin-top:14px;padding:12px;background:#f4f4f5;border-radius:8px;font-size:13px;">
+              <div style="font-size:11px;font-weight:bold;color:#52525b;text-transform:uppercase;margin-bottom:4px;">Descrição da Atividade</div>
+              <div>${escapeHtml(os.descricao)}</div>
+              ${os.observacoes ? `<div style="margin-top:8px;font-size:12px;color:#52525b;"><strong>Observações:</strong> ${escapeHtml(os.observacoes)}</div>` : ''}
+            </div>
+          </div>
+          <div style="padding:12px 24px;background:#fafafa;border-top:1px solid #e4e4e7;font-size:11px;color:#71717a;text-align:center;">
+            Notificação automática enviada pelo Sistema de Gestão de Manutenção King &amp; Joe.
+          </div>
+        </div>
+      `;
+
+      return { assunto, texto, html };
+    }
+
+    async function testarEnvioAppsScript() {
+      const email = document.getElementById('cfgEmailGestor')?.value.trim() || '';
+      const url = document.getElementById('cfgAppsScriptUrl')?.value.trim() || '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        mostrarFeedbackConfigAlertas('Preencha um E-mail do Gestor válido antes de testar.', 'error');
+        return;
+      }
+      if (!url) {
+        mostrarFeedbackConfigAlertas('Cole a URL do Web App do Google Apps Script antes de testar.', 'error');
+        return;
+      }
+
+      localStorage.setItem(LS_EMAIL_GESTOR, email);
+      localStorage.setItem(LS_APPS_SCRIPT_URL, url);
+
+      const btn = document.getElementById('btnTestarAppsScript');
+      if (btn) btn.disabled = true;
+      mostrarFeedbackConfigAlertas('Enviando e-mail de teste via Google Apps Script...', 'info');
+
+      try {
+        const agora = agoraBrasil();
+        await enviarEmailViaAppsScript(
+          email,
+          '[King & Joe Manutenção] Teste de Integração Google Apps Script',
+          `Teste realizado com sucesso em ${agora.data} às ${agora.hora}. O sistema está pronto para enviar alertas automáticos de manutenções preventivas e preditivas 7 dias antes do prazo.`,
+          `<div style="font-family:Arial,sans-serif;padding:16px;border:1px solid #e4e4e7;border-radius:10px;"><h3 style="color:#dc2626;margin-top:0;">King &amp; Joe • Teste de Notificação</h3><p>Integração com Google Apps Script validada com sucesso em <strong>${agora.data} às ${agora.hora}</strong>.</p><p>Os alertas de manutenção preventiva e preditiva serão enviados automaticamente para este e-mail quando faltarem <strong>7 dias</strong> para a data programada.</p></div>`
+        );
+        mostrarFeedbackConfigAlertas(`E-mail de teste enviado com sucesso para ${email}! Verifique sua caixa de entrada.`, 'success');
+      } catch (err) {
+        mostrarFeedbackConfigAlertas(`Erro no envio: ${err.message}. Verifique se o Apps Script foi implantado como "Qualquer pessoa".`, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function verificarEEnviarAlertasPreventivas(manual = false) {
+      if (verificandoAlertasEmAndamento) return;
+      const appsUrl = (localStorage.getItem(LS_APPS_SCRIPT_URL) || '').trim();
+      const emailPadrao = (localStorage.getItem(LS_EMAIL_GESTOR) || '').trim();
+
+      if (!appsUrl) {
+        if (manual) {
+          mostrarFeedbackConfigAlertas('Configure primeiro a URL do Google Apps Script para disparar os e-mails.', 'error');
+          if (document.getElementById('modalConfigAlertas')?.classList.contains('hidden')) {
+            abrirModalConfigAlertas();
+          }
+        }
+        return;
+      }
+
+      const elegiveis = ordens.filter(os => {
+        if (os.status !== 'Concluído') return false;
+        if (os.natureza !== 'Preventiva' && os.natureza !== 'Preditiva') return false;
+        if (!os.proxima_manutencao) return false;
+        if (os.alerta_enviado === 'Sim') return false;
+        const dias = calcularDiasRestantesISO(os.proxima_manutencao);
+        return dias !== null && dias >= 0 && dias <= 7;
+      });
+
+      if (elegiveis.length === 0) {
+        if (manual) {
+          const msg = 'Nenhum lembrete pendente dentro da janela de 7 dias no momento.';
+          mostrarFeedbackConfigAlertas(msg, 'info');
+          if (document.getElementById('modalConfigAlertas')?.classList.contains('hidden')) {
+            alert(msg);
+          }
+        }
+        return;
+      }
+
+      verificandoAlertasEmAndamento = true;
+      let enviados = 0;
+      let falhas = 0;
+
+      try {
+        for (const os of elegiveis) {
+          const destino = (os.email_notificacao || emailPadrao || '').trim();
+          if (!destino) {
+            falhas++;
+            continue;
+          }
+
+          const dias = calcularDiasRestantesISO(os.proxima_manutencao);
+          const { assunto, texto, html } = montarEmailLembreteOS(os, dias);
+
+          try {
+            await enviarEmailViaAppsScript(destino, assunto, texto, html);
+            const agora = agoraBrasil();
+            const carimbo = `${agora.data} ${agora.hora}`;
+
+            os.alerta_enviado = 'Sim';
+            os.alerta_enviado_em = carimbo;
+
+            salvarPreventivaMetaLocal(os.id, {
+              proxima_manutencao: os.proxima_manutencao,
+              email_notificacao: destino,
+              alerta_enviado: 'Sim',
+              alerta_enviado_em: carimbo
+            });
+
+            try {
+              await updateOSComFallback(os.id, {
+                alerta_enviado: 'Sim',
+                alerta_enviado_em: carimbo,
+                email_notificacao: destino
+              });
+            } catch (_) {
+              // Já persistido localmente mesmo se Supabase estiver offline/sem coluna
+            }
+            enviados++;
+          } catch (err) {
+            console.warn(`Falha ao enviar lembrete da OS #${os.id}:`, err);
+            falhas++;
+          }
+        }
+
+        renderizarListaProximasConfigModal();
+        if (supervisaoAutenticada && subAbaSupervisaoAtual === 'preventivas') {
+          renderizarAgendaPreventivas();
+        }
+
+        if (manual) {
+          const resumo = `Verificação concluída: ${enviados} lembrete(s) enviado(s)${falhas > 0 ? `, ${falhas} falha(s)` : ''}.`;
+          mostrarFeedbackConfigAlertas(resumo, enviados > 0 ? 'success' : 'error');
+          if (document.getElementById('modalConfigAlertas')?.classList.contains('hidden')) {
+            alert(resumo);
+          }
+        }
+      } finally {
+        verificandoAlertasEmAndamento = false;
+      }
+    }
+
+    async function enviarLembreteManualOS(id) {
+      const os = ordens.find(o => o.id === id);
+      if (!os || !os.proxima_manutencao) return;
+
+      const appsUrl = (localStorage.getItem(LS_APPS_SCRIPT_URL) || '').trim();
+      if (!appsUrl) {
+        alert('Configure a URL do Google Apps Script primeiro.');
+        abrirModalConfigAlertas();
+        return;
+      }
+
+      const destino = (os.email_notificacao || localStorage.getItem(LS_EMAIL_GESTOR) || '').trim();
+      if (!destino) {
+        alert('Nenhum e-mail de notificação informado nesta OS. Edite a OS ou defina o e-mail padrão.');
+        return;
+      }
+
+      const dias = calcularDiasRestantesISO(os.proxima_manutencao) ?? 0;
+      const { assunto, texto, html } = montarEmailLembreteOS(os, dias);
+
+      try {
+        await enviarEmailViaAppsScript(destino, assunto, texto, html);
+        const agora = agoraBrasil();
+        const carimbo = `${agora.data} ${agora.hora}`;
+        os.alerta_enviado = 'Sim';
+        os.alerta_enviado_em = carimbo;
+
+        salvarPreventivaMetaLocal(os.id, {
+          proxima_manutencao: os.proxima_manutencao,
+          email_notificacao: destino,
+          alerta_enviado: 'Sim',
+          alerta_enviado_em: carimbo
+        });
+
+        try {
+          await updateOSComFallback(os.id, {
+            alerta_enviado: 'Sim',
+            alerta_enviado_em: carimbo,
+            email_notificacao: destino
+          });
+        } catch (_) {}
+
+        renderizarListaProximasConfigModal();
+        if (supervisaoAutenticada && subAbaSupervisaoAtual === 'preventivas') {
+          renderizarAgendaPreventivas();
+        }
+        alert(`Lembrete da OS #${os.id} enviado para ${destino}!`);
+      } catch (err) {
+        alert('Erro ao enviar e-mail: ' + err.message);
+      }
+    }
+
+    function obterAgendamentosPreventivosOrdenados() {
+      return ordens
+        .filter(o => (o.natureza === 'Preventiva' || o.natureza === 'Preditiva') && o.proxima_manutencao)
+        .map(o => ({
+          ...o,
+          diasRestantes: calcularDiasRestantesISO(o.proxima_manutencao)
+        }))
+        .sort((a, b) => (a.diasRestantes ?? 99999) - (b.diasRestantes ?? 99999));
+    }
+
+    function renderizarListaProximasConfigModal() {
+      const container = document.getElementById('cfgListaProximas');
+      const badge = document.getElementById('cfgContagemProximas');
+      if (!container) return;
+
+      const lista = obterAgendamentosPreventivosOrdenados();
+      if (badge) badge.textContent = `${lista.length} agendada${lista.length === 1 ? '' : 's'}`;
+
+      if (lista.length === 0) {
+        container.innerHTML = '<div class="p-4 text-center text-zinc-400">Nenhuma manutenção preventiva/preditiva com data futura programada.</div>';
+        return;
+      }
+
+      container.innerHTML = lista.map(o => {
+        const d = o.diasRestantes;
+        const prazoBadge = d < 0
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Atrasada ${Math.abs(d)}d</span>`
+          : d <= 7
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Faltam ${d}d</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Em ${d}d</span>`;
+
+        return `
+          <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-white">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-red-600">#${o.id}</span>
+                <span class="font-bold text-zinc-800 truncate">${escapeHtml(o.equipamento || o.local || o.descricao)}</span>
+              </div>
+              <div class="text-[10px] text-zinc-500">
+                ${escapeHtml(o.natureza)} • Data: <strong>${formatarDataBRdeISO(o.proxima_manutencao)}</strong> • ${escapeHtml(o.email_notificacao || 'E-mail padrão')}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${prazoBadge}
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.alerta_enviado === 'Sim' ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'}">
+                ${o.alerta_enviado === 'Sim' ? 'Enviado' : 'Pendente'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderizarAgendaPreventivas() {
+      const lista = obterAgendamentosPreventivosOrdenados();
+      const total = lista.length;
+      const janela = lista.filter(o => o.diasRestantes !== null && o.diasRestantes >= 0 && o.diasRestantes <= 7).length;
+      const vencidas = lista.filter(o => o.diasRestantes !== null && o.diasRestantes < 0).length;
+      const enviados = lista.filter(o => o.alerta_enviado === 'Sim').length;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('prevKpiTotal', total);
+      setTxt('prevKpiJanela', janela);
+      setTxt('prevKpiVencidas', vencidas);
+      setTxt('prevKpiEnviados', enviados);
+
+      const tbody = document.getElementById('tabelaAgendaPreventivasBody');
+      if (!tbody) return;
+
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-zinc-400">Nenhuma manutenção preventiva ou preditiva com próxima data agendada.</td></tr>';
+        return;
+      }
+
+      const emailPadrao = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+      tbody.innerHTML = lista.map(o => {
+        const d = o.diasRestantes;
+        const prazoHtml = d < 0
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Atrasada ${Math.abs(d)}d</span>`
+          : d === 0
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">HOJE</span>`
+            : d <= 7
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Faltam ${d} dias</span>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">Em ${d} dias</span>`;
+
+        const emailDest = o.email_notificacao || emailPadrao;
+        const statusEmailHtml = o.alerta_enviado === 'Sim'
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Enviado ${escapeHtml(o.alerta_enviado_em || '')}</span>`
+          : d <= 7 && d >= 0
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Na janela (7d)</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-600 border border-zinc-200">Aguardando 7d</span>`;
+
+        return `
+          <tr class="hover:bg-zinc-50 transition-colors">
+            <td class="py-3 px-4 font-black text-red-600">#${o.id}</td>
+            <td class="py-3 px-4">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${o.natureza === 'Preventiva' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-orange-50 text-orange-700 border border-orange-200'}">${escapeHtml(o.natureza)}</span>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-zinc-900">${escapeHtml(o.equipamento || o.descricao)}</div>
+              <div class="text-[11px] text-zinc-500">${escapeHtml(o.local)}</div>
+            </td>
+            <td class="py-3 px-4 font-bold text-zinc-900 whitespace-nowrap">${formatarDataBRdeISO(o.proxima_manutencao)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${prazoHtml}</td>
+            <td class="py-3 px-4 text-zinc-700">${escapeHtml(emailDest || 'Não definido')}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${statusEmailHtml}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button onclick="enviarLembreteManualOS(${o.id})" class="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg text-[11px] font-semibold mr-1" title="Enviar e-mail agora">
+                Enviar E-mail
+              </button>
+              <button onclick="abrirModalDetalhe(${o.id})" class="p-1.5 text-zinc-600 hover:text-zinc-900 rounded hover:bg-zinc-100" title="Editar OS">
+                <i data-lucide="edit-3" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
     }
   </script>
 </body>
