@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Gestão de Manutenção King &amp; Joe</title>
   <meta name="description" content="Sistema Profissional de Gestão de Ordens de Serviço (OS) com integração Supabase em tempo real.">
   
@@ -164,7 +167,7 @@
             <div>
               <div class="flex items-center gap-2">
                 <span class="font-black tracking-wider text-white text-lg sm:text-xl">KING &amp; JOE</span>
-                <span class="bg-red-500/20 text-red-400 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border border-red-500/30">Pro 3.5</span>
+                <span class="bg-red-500/20 text-red-400 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border border-red-500/30">Pro 3.6</span>
               </div>
               <p class="text-[11px] text-zinc-400 font-medium hidden sm:block">Gestão de Manutenção &amp; Ordens de Serviço</p>
             </div>
@@ -990,7 +993,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Status Operacional *</label>
-              <select id="modalOSSelectStatus" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
+              <select id="modalOSSelectStatus" onchange="atualizarVisibilidadePreventivaModal()" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
                 <option value="Pendente">Pendente</option>
                 <option value="Em execução">Em execução</option>
                 <option value="Pausado">Pausado</option>
@@ -999,7 +1002,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Natureza</label>
-              <select id="modalOSSelectNatureza" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
+              <select id="modalOSSelectNatureza" onchange="atualizarVisibilidadePreventivaModal()" class="w-full px-3 py-2.5 rounded-xl border border-zinc-300 font-medium text-zinc-800 focus:ring-2 focus:ring-red-500 outline-none text-xs sm:text-sm">
                 <option value="Não informada">Não informada</option>
                 <option value="Corretiva">Corretiva</option>
                 <option value="Preventiva">Preventiva</option>
@@ -1059,7 +1062,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-bold text-blue-950 uppercase tracking-wider mb-1">Data da Próxima Manutenção</label>
-                <input id="modalOSProximaManutencao" type="date" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-semibold text-zinc-900 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm">
+                <input id="modalOSProximaManutencao" type="date" onchange="atualizarInfoAlertaModal()" oninput="atualizarInfoAlertaModal()" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-semibold text-zinc-900 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm">
                 <div class="flex flex-wrap items-center gap-1 mt-1.5">
                   <button type="button" onclick="definirDataProximaAtalho(30)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+30 dias</button>
                   <button type="button" onclick="definirDataProximaAtalho(60)" class="px-2 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold">+60 dias</button>
@@ -1397,12 +1400,16 @@
 
     // Initialize Supabase & App
     document.addEventListener('DOMContentLoaded', async () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
       inicializarRelogio();
-      inicializarSupabase();
-      await carregarDados();
       configurarEventos();
       navegarPara('cadastro');
+      inicializarSupabase();
+      await carregarDados();
+      // Re-sincronizar ao voltar para a aba/janela do navegador em outro dispositivo
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) carregarDados(false);
+      });
       // Verificação periódica automática a cada 15 minutos enquanto o sistema estiver aberto
       setInterval(() => verificarEEnviarAlertasPreventivas(false), 15 * 60 * 1000);
     });
@@ -1468,10 +1475,18 @@
 
         ordens = allData.map(row => {
           const metaLocal = metaMap[String(row.id)] || {};
-          const prox = String(row.proxima_manutencao || metaLocal.proxima_manutencao || '');
-          const emailNotif = String(row.email_notificacao || metaLocal.email_notificacao || '');
-          const alertaEnv = String(row.alerta_enviado || metaLocal.alerta_enviado || 'Não');
-          const alertaEnvEm = String(row.alerta_enviado_em || metaLocal.alerta_enviado_em || '');
+          const temColunaProx = Object.prototype.hasOwnProperty.call(row, 'proxima_manutencao');
+          const rawProx = temColunaProx ? (row.proxima_manutencao || '') : (metaLocal.proxima_manutencao || '');
+          const prox = String(rawProx).trim().slice(0, 10);
+          const emailNotif = String(
+            (Object.prototype.hasOwnProperty.call(row, 'email_notificacao') ? (row.email_notificacao || '') : (metaLocal.email_notificacao || ''))
+          ).trim();
+          const alertaEnv = String(
+            (Object.prototype.hasOwnProperty.call(row, 'alerta_enviado') ? (row.alerta_enviado || 'Não') : (metaLocal.alerta_enviado || 'Não'))
+          ).trim();
+          const alertaEnvEm = String(
+            (Object.prototype.hasOwnProperty.call(row, 'alerta_enviado_em') ? (row.alerta_enviado_em || '') : (metaLocal.alerta_enviado_em || ''))
+          ).trim();
           return {
             id: Number(row.id),
             descricao: String(row.descricao || ''),
@@ -1480,16 +1495,16 @@
             solicitante: String(row.solicitante || ''),
             local: String(row.local || ''),
             equipamento: String(row.equipamento || ''),
-            tipo: String(row.tipo || 'Geral'),
-            natureza: String(row.natureza || 'Não informada'),
-            status: String(row.status || 'Pendente'),
+            tipo: String(row.tipo || 'Geral').trim(),
+            natureza: String(row.natureza || 'Não informada').trim(),
+            status: String(row.status || 'Pendente').trim(),
             data_conclusao: String(row.data_conclusao || ''),
             hora_conclusao: String(row.hora_conclusao || ''),
             executante1: String(row.executante1 || ''),
             executante2: String(row.executante2 || ''),
             urgente: String(row.urgente === 'Sim' ? 'Sim' : 'Não'),
             observacoes: String(row.observacoes || ''),
-            proxima_manutencao: prox,
+            proxima_manutencao: /^\d{4}-\d{2}-\d{2}$/.test(prox) ? prox : '',
             email_notificacao: emailNotif,
             alerta_enviado: alertaEnv,
             alerta_enviado_em: alertaEnvEm
@@ -1916,7 +1931,8 @@
       document.getElementById('modalOSSelectExec2').value = os.executante2 || '';
       document.getElementById('modalOSTextObservacoes').value = os.observacoes || '';
 
-      const emailDefault = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+      const emailFallbackBanco = (ordens.find(o => o.email_notificacao)?.email_notificacao || '').trim();
+      const emailDefault = (localStorage.getItem(LS_EMAIL_GESTOR) || emailFallbackBanco || '').trim();
       const elProx = document.getElementById('modalOSProximaManutencao');
       const elEmail = document.getElementById('modalOSEmailNotificacao');
       if (elProx) elProx.value = os.proxima_manutencao || '';
@@ -1933,25 +1949,27 @@
     }
 
     function atualizarVisibilidadePreventivaModal() {
-      const st = document.getElementById('modalOSSelectStatus')?.value;
-      const nat = document.getElementById('modalOSSelectNatureza')?.value;
+      const st = (document.getElementById('modalOSSelectStatus')?.value || '').trim();
+      const nat = (document.getElementById('modalOSSelectNatureza')?.value || '').trim();
       const box = document.getElementById('boxAgendamentoPreventiva');
       if (!box) return;
 
-      const ehPrevPred = (nat === 'Preventiva' || nat === 'Preditiva');
+      const natLower = nat.toLowerCase();
+      const ehPrevPred = (natLower === 'preventiva' || natLower === 'preditiva');
       const proxAtual = document.getElementById('modalOSProximaManutencao')?.value || '';
 
       if ((st === 'Concluído' && ehPrevPred) || (ehPrevPred && proxAtual)) {
         box.classList.remove('hidden');
         const elEmail = document.getElementById('modalOSEmailNotificacao');
         if (elEmail && !elEmail.value) {
-          elEmail.value = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+          const emailFallbackBanco = (ordens.find(o => o.email_notificacao)?.email_notificacao || '').trim();
+          elEmail.value = localStorage.getItem(LS_EMAIL_GESTOR) || emailFallbackBanco || '';
         }
         atualizarInfoAlertaModal();
       } else {
         box.classList.add('hidden');
       }
-      lucide.createIcons();
+      try { if (window.lucide) lucide.createIcons(); } catch (_) {}
     }
 
     function definirDataProximaAtalho(dias) {
