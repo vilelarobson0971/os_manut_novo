@@ -1238,6 +1238,10 @@
             <p class="text-[11px] text-zinc-500 mt-1">Cole a URL gerada ao implantar seu script do Google como <strong>App da Web</strong> (Acesso: <em>Qualquer pessoa</em>).</p>
           </div>
 
+          <div id="cfgSyncStatusBanner" class="rounded-xl p-3 text-[11px] border bg-zinc-50 text-zinc-700 border-zinc-200">
+            Verificando sincronização na nuvem (Supabase)...
+          </div>
+
           <div id="cfgFeedbackBox" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200">
@@ -1290,7 +1294,20 @@
               <p class="text-zinc-500 mt-1">Em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong>, selecione <em>Executar como: Eu</em> e <em>Quem pode acessar: Qualquer pessoa</em>.</p>
             </div>
             <div>
-              <p class="font-bold text-zinc-900 mb-1">2. SQL opcional para salvar os agendamentos na nuvem (Supabase):</p>
+              <p class="font-bold text-zinc-900 mb-1">2. SQL para sincronizar URL do Apps Script &amp; E-mail padrão entre todos os PCs (Supabase):</p>
+              <pre class="bg-zinc-950 text-zinc-100 p-3 rounded-lg overflow-x-auto font-mono text-[10px]">CREATE TABLE IF NOT EXISTS configuracoes_sistema (
+  chave TEXT PRIMARY KEY,
+  valor TEXT,
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+ALTER TABLE configuracoes_sistema ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acesso publico configuracoes_sistema" ON configuracoes_sistema;
+CREATE POLICY "Acesso publico configuracoes_sistema" ON configuracoes_sistema
+  FOR ALL USING (true) WITH CHECK (true);</pre>
+              <p class="text-zinc-500 mt-1">Após criar essa tabela, ao salvar aqui em um PC todos os outros computadores recebem automaticamente a URL e o e-mail do gestor.</p>
+            </div>
+            <div>
+              <p class="font-bold text-zinc-900 mb-1">3. SQL para salvar agendamentos na nuvem (colunas em ordens_servico):</p>
               <pre class="bg-zinc-950 text-zinc-100 p-3 rounded-lg overflow-x-auto font-mono text-[10px]">ALTER TABLE ordens_servico
   ADD COLUMN IF NOT EXISTS proxima_manutencao TEXT,
   ADD COLUMN IF NOT EXISTS email_notificacao TEXT,
@@ -1324,11 +1341,13 @@
     let subAbaSupervisaoAtual = 'auditoria';
     let relPeriodoAtivo = 'todos';
 
+    const TABLE_CONFIG = 'configuracoes_sistema';
     const LS_APPS_SCRIPT_URL = 'kingjoe_apps_script_url';
     const LS_EMAIL_GESTOR = 'kingjoe_email_gestor';
     const LS_PREVENTIVAS_META = 'kingjoe_preventivas_meta';
     let verificandoAlertasEmAndamento = false;
     let resetarAlertaFlagModal = false;
+    let configNuvemDisponivel = null; // null = não verificado, true = tabela existe, false = tabela ausente
 
     // Helper: Current time in America/Sao_Paulo (Brasília)
     function agoraBrasil() {
@@ -1405,10 +1424,14 @@
       configurarEventos();
       navegarPara('cadastro');
       inicializarSupabase();
+      await sincronizarConfigAlertasNuvem();
       await carregarDados();
       // Re-sincronizar ao voltar para a aba/janela do navegador em outro dispositivo
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) carregarDados(false);
+      document.addEventListener('visibilitychange', async () => {
+        if (!document.hidden) {
+          await sincronizarConfigAlertasNuvem();
+          await carregarDados(false);
+        }
       });
       // Verificação periódica automática a cada 15 minutos enquanto o sistema estiver aberto
       setInterval(() => verificarEEnviarAlertasPreventivas(false), 15 * 60 * 1000);
@@ -3036,7 +3059,82 @@
     /* ============================================================================
        NOTIFICAÇÕES AUTOMÁTICAS DE PREVENTIVAS / PREDITIVAS (GOOGLE APPS SCRIPT)
        ============================================================================ */
-    function abrirModalConfigAlertas() {
+    function atualizarBannerSyncConfigModal() {
+      const banner = document.getElementById('cfgSyncStatusBanner');
+      if (!banner) return;
+      if (configNuvemDisponivel === true) {
+        banner.className = 'rounded-xl p-3 text-[11px] border bg-emerald-50 text-emerald-900 border-emerald-200';
+        banner.innerHTML = '✅ <strong>Sincronizado na nuvem (Supabase):</strong> A URL do Apps Script e o E-mail padrão salvos aqui ficam disponíveis automaticamente em todos os computadores.';
+      } else if (configNuvemDisponivel === false) {
+        banner.className = 'rounded-xl p-3 text-[11px] border bg-amber-50 text-amber-900 border-amber-200 space-y-1.5';
+        banner.innerHTML = `
+          <div>⚠️ <strong>Salvo apenas neste navegador:</strong> Para compartilhar automaticamente a URL do Google Apps Script entre vários PCs, execute o SQL abaixo no <em>SQL Editor</em> do Supabase:</div>
+          <pre class="bg-zinc-950 text-zinc-100 p-2 rounded-lg overflow-x-auto font-mono text-[10px]">CREATE TABLE IF NOT EXISTS configuracoes_sistema (chave TEXT PRIMARY KEY, valor TEXT, updated_at TIMESTAMPTZ DEFAULT now());
+ALTER TABLE configuracoes_sistema ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acesso publico configuracoes_sistema" ON configuracoes_sistema;
+CREATE POLICY "Acesso publico configuracoes_sistema" ON configuracoes_sistema FOR ALL USING (true) WITH CHECK (true);</pre>
+        `;
+      } else {
+        banner.className = 'rounded-xl p-3 text-[11px] border bg-zinc-50 text-zinc-700 border-zinc-200';
+        banner.textContent = 'Verificando sincronização na nuvem (Supabase)...';
+      }
+    }
+
+    async function sincronizarConfigAlertasNuvem(forcarTentativa = false) {
+      if (!supabaseClient) return;
+      if (configNuvemDisponivel === false && !forcarTentativa) return;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLE_CONFIG)
+          .select('chave, valor')
+          .in('chave', ['apps_script_url', 'email_gestor']);
+
+        if (error) {
+          if (
+            error.code === '42P01' ||
+            error.code === 'PGRST205' ||
+            error.status === 404 ||
+            error.message?.includes(TABLE_CONFIG)
+          ) {
+            configNuvemDisponivel = false;
+            atualizarBannerSyncConfigModal();
+          }
+          return;
+        }
+
+        configNuvemDisponivel = true;
+        const mapa = {};
+        (data || []).forEach(r => { mapa[r.chave] = String(r.valor || '').trim(); });
+
+        const urlLocal = (localStorage.getItem(LS_APPS_SCRIPT_URL) || '').trim();
+        const emailLocal = (localStorage.getItem(LS_EMAIL_GESTOR) || '').trim();
+
+        const paraSubir = [];
+        if (mapa.apps_script_url) {
+          localStorage.setItem(LS_APPS_SCRIPT_URL, mapa.apps_script_url);
+        } else if (urlLocal) {
+          paraSubir.push({ chave: 'apps_script_url', valor: urlLocal, updated_at: new Date().toISOString() });
+        }
+
+        if (mapa.email_gestor) {
+          localStorage.setItem(LS_EMAIL_GESTOR, mapa.email_gestor);
+        } else if (emailLocal) {
+          paraSubir.push({ chave: 'email_gestor', valor: emailLocal, updated_at: new Date().toISOString() });
+        }
+
+        if (paraSubir.length > 0) {
+          await supabaseClient.from(TABLE_CONFIG).upsert(paraSubir, { onConflict: 'chave' });
+        }
+
+        atualizarBannerSyncConfigModal();
+        atualizarInfoAlertaModal();
+      } catch (err) {
+        console.warn('Falha ao sincronizar configurações na nuvem:', err);
+      }
+    }
+
+    async function abrirModalConfigAlertas() {
       const elEmail = document.getElementById('cfgEmailGestor');
       const elUrl = document.getElementById('cfgAppsScriptUrl');
       const fb = document.getElementById('cfgFeedbackBox');
@@ -3044,12 +3142,17 @@
       if (elUrl) elUrl.value = localStorage.getItem(LS_APPS_SCRIPT_URL) || '';
       if (fb) fb.classList.add('hidden');
 
+      atualizarBannerSyncConfigModal();
       renderizarListaProximasConfigModal();
 
       const modal = document.getElementById('modalConfigAlertas');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       lucide.createIcons();
+
+      await sincronizarConfigAlertasNuvem(true);
+      if (elEmail && !elEmail.value) elEmail.value = localStorage.getItem(LS_EMAIL_GESTOR) || '';
+      if (elUrl && !elUrl.value) elUrl.value = localStorage.getItem(LS_APPS_SCRIPT_URL) || '';
     }
 
     function fecharModalConfigAlertas() {
@@ -3072,7 +3175,7 @@
       fb.textContent = msg;
     }
 
-    function salvarConfigAlertas() {
+    async function salvarConfigAlertas() {
       const email = document.getElementById('cfgEmailGestor')?.value.trim() || '';
       const url = document.getElementById('cfgAppsScriptUrl')?.value.trim() || '';
 
@@ -3089,6 +3192,31 @@
       localStorage.setItem(LS_EMAIL_GESTOR, email);
       localStorage.setItem(LS_APPS_SCRIPT_URL, url);
 
+      let salvouNuvem = false;
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient
+            .from(TABLE_CONFIG)
+            .upsert([
+              { chave: 'apps_script_url', valor: url, updated_at: new Date().toISOString() },
+              { chave: 'email_gestor', valor: email, updated_at: new Date().toISOString() }
+            ], { onConflict: 'chave' });
+
+          if (!error) {
+            configNuvemDisponivel = true;
+            salvouNuvem = true;
+          } else if (
+            error.code === '42P01' ||
+            error.code === 'PGRST205' ||
+            error.status === 404 ||
+            error.message?.includes(TABLE_CONFIG)
+          ) {
+            configNuvemDisponivel = false;
+          }
+        } catch (_) {}
+      }
+      atualizarBannerSyncConfigModal();
+
       // Se o modal de OS estiver aberto, atualiza o e-mail e oculta aviso se aplicável
       const modalEmailOS = document.getElementById('modalOSEmailNotificacao');
       if (modalEmailOS && !modalEmailOS.value && email) {
@@ -3096,7 +3224,12 @@
       }
       atualizarInfoAlertaModal();
 
-      mostrarFeedbackConfigAlertas('Configurações salvas! O sistema verificará automaticamente os lembretes de 7 dias.', 'success');
+      mostrarFeedbackConfigAlertas(
+        salvouNuvem
+          ? 'Configurações salvas e sincronizadas no Supabase para todos os computadores!'
+          : 'Configurações salvas neste navegador! Para sincronizar automaticamente com outros PCs, crie a tabela configuracoes_sistema no Supabase.',
+        'success'
+      );
       verificarEEnviarAlertasPreventivas(false);
     }
 
